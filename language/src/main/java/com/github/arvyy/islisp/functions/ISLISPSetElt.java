@@ -2,7 +2,6 @@ package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.Utils;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.*;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
@@ -14,26 +13,16 @@ import com.oracle.truffle.api.interop.InvalidArrayIndexException;
 import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.interop.UnsupportedTypeException;
 import com.oracle.truffle.api.library.CachedLibrary;
-import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.source.Source;
 import com.oracle.truffle.api.source.SourceSection;
 
 /**
  * Implements `set-elt` function, that sets an element in sequence for a given index.
  */
-public abstract class ISLISPSetElt extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPSetElt extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPSetElt(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
-    }
-
-    @Override
-    public String getName() {
-        return "set-elt";
+        super("set-elt", arg(3), language);
     }
 
     @Override
@@ -46,10 +35,7 @@ public abstract class ISLISPSetElt extends RootNode {
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length != 4) {
-            return errorSignalerNode.signalWrongArgumentCount(frame.getArguments().length - 1, 3, 3);
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1], frame.getArguments()[2], frame.getArguments()[3]);
     }
 

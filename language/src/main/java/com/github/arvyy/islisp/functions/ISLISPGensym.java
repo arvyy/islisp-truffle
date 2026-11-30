@@ -7,19 +7,18 @@ import com.github.arvyy.islisp.runtime.SymbolReference;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements a `gensym` function, that returns a new unnamed symbol distinct from any other symbol.
  */
-public class ISLISPGensym extends RootNode {
+public class ISLISPGensym extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPGensym(TruffleLanguage<?> language) {
-        super(language);
+        super("gensym", arg(0), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         return new Symbol(makeGensymName(), new SymbolReference());
     }
 

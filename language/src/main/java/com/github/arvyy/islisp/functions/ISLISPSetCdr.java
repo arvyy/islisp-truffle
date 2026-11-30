@@ -1,34 +1,26 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.Pair;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `set-cdr` function, assigns value to the second slot of a pair.
  */
-public abstract class ISLISPSetCdr extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPSetCdr extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPSetCdr(TruffleLanguage<?> language) {
-        super(language);
+        super("set-cdr", arg(2), language);
     }
 
     abstract Object executeGeneric(Object arg1, Object arg2);
 
     @Override
-    public final Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length != 3) {
-            return errorSignalerNode.signalWrongArgumentCount(frame.getArguments().length - 1, 2, 2);
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1], frame.getArguments()[2]);
     }
 

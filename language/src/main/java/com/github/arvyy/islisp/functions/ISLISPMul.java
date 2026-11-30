@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.LispBigInteger;
 import com.github.arvyy.islisp.runtime.LispFunction;
@@ -12,27 +11,22 @@ import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.ExplodeLoop;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements numeric multiplication function `*`.
  */
 @TypeSystemReference(ISLISPTypes.class)
-public abstract class ISLISPMul extends RootNode {
-
-    @Child
-    private ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPMul(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("*", vararg(0), language);
     }
 
     abstract Object executeGeneric(Object a, Object b);
 
     @Override
     @ExplodeLoop
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         Object product = 1;
         for (int i = 1; i < frame.getArguments().length; i++) {
             product = executeGeneric(product, frame.getArguments()[i]);

@@ -5,20 +5,19 @@ import com.github.arvyy.islisp.runtime.StandardClassObject;
 import com.github.arvyy.islisp.runtime.Symbol;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements base `initialize-object` method for any standard-class object.
  * Assigns uninitialized fields initform or supplied initarg values.
  */
-public class ISLISPInitializeObject extends RootNode {
+public class ISLISPInitializeObject extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPInitializeObject(TruffleLanguage<?> language) {
-        super(language);
+        super("initialize-object", vararg(1), language);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         var obj = (StandardClassObject) frame.getArguments()[1];
         var clazz = obj.clazz();
         // TODO optimize

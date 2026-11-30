@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Fallback;
@@ -10,26 +9,18 @@ import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.interop.InteropException;
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.library.CachedLibrary;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `truffle-object-field` method.
  */
-public abstract class ISLISPSetTruffleObjectField extends RootNode {
-
-    @Child
-    private ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPSetTruffleObjectField extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPSetTruffleObjectField(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("set-truffle-object-field", arg(3), language);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length != 4) {
-            return errorSignalerNode.signalWrongArgumentCount(frame.getArguments().length - 1, 3, 3);
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         try {
             return executeGeneric(
                 frame.getArguments()[1],

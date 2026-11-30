@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.LispStream;
 import com.oracle.truffle.api.CompilerDirectives;
@@ -12,7 +11,6 @@ import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.library.CachedLibrary;
-import com.oracle.truffle.api.nodes.RootNode;
 
 import java.io.IOException;
 import java.nio.file.StandardOpenOption;
@@ -21,22 +19,14 @@ import java.util.Set;
 /**
  * Implements `open-io-file` function.
  */
-public abstract class ISLISPOpenIOFile extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPOpenIOFile extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPOpenIOFile(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("open-io-file", arg(1, 2), language);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
-        var args = frame.getArguments().length;
-        if (args != 2 && args != 3) {
-            return errorSignalerNode.signalWrongArgumentCount(args - 1, 1, 2);
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1]);
     }
 

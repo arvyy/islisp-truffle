@@ -9,13 +9,12 @@ import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Cached;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.staticobject.StaticProperty;
 
 /**
  * Function instantiated for defclass slots with :writer option.
  */
-public abstract class ISLISPClassSlotWriter extends RootNode {
+public abstract class ISLISPClassSlotWriter extends ISLISPBuiltinFunctionRootNode {
 
     private final Symbol slot;
 
@@ -26,12 +25,12 @@ public abstract class ISLISPClassSlotWriter extends RootNode {
      * @param language language reference
      */
     public ISLISPClassSlotWriter(Symbol slot, TruffleLanguage<?> language) {
-        super(language);
+        super(slot.name(), arg(2), language);
         this.slot = slot;
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         var value = frame.getArguments()[1];
         var obj = frame.getArguments()[2];
         return executeGeneric(value, obj);

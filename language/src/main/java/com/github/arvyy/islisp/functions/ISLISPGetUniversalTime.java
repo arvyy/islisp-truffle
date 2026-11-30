@@ -4,19 +4,18 @@ import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements a `get-universal-time` function, unix timestamp in seconds.
  */
-public class ISLISPGetUniversalTime extends RootNode {
+public class ISLISPGetUniversalTime extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPGetUniversalTime(TruffleLanguage<?> language) {
-        super(language);
+        super("get-universal-time", arg(0), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         var time = System.currentTimeMillis() / 1000;
         return ISLISPTypes.longToBigInt(time);
     }

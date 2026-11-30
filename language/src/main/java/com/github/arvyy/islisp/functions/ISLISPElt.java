@@ -2,7 +2,6 @@ package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.Utils;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.*;
 import com.oracle.truffle.api.CompilerDirectives;
@@ -14,7 +13,6 @@ import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.interop.InteropException;
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.library.CachedLibrary;
-import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.source.Source;
 import com.oracle.truffle.api.source.SourceSection;
 
@@ -22,22 +20,13 @@ import com.oracle.truffle.api.source.SourceSection;
  * Implements `elt` function, that returns an element in sequence for a given index.
  */
 @TypeSystemReference(ISLISPTypes.class)
-public abstract class ISLISPElt extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPElt extends ISLISPBuiltinFunctionRootNode {
 
     @CompilerDirectives.CompilationFinal
     LispClass cList, cInteger;
 
     ISLISPElt(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
-    }
-
-    @Override
-    public String getName() {
-        return "elt";
+        super("elt", arg(2), language);
     }
 
     @Override
@@ -68,10 +57,7 @@ public abstract class ISLISPElt extends RootNode {
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length != 3) {
-            return errorSignalerNode.signalWrongArgumentCount(frame.getArguments().length - 1, 2, 2);
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1], frame.getArguments()[2]);
     }
 

@@ -4,19 +4,18 @@ import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.LispVector;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `vector` function.
  */
-public class ISLISPVector extends RootNode {
+public class ISLISPVector extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPVector(TruffleLanguage<?> language) {
-        super(language);
+        super("vector", vararg(0), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         var values = new Object[frame.getArguments().length - 1];
         System.arraycopy(frame.getArguments(), 1, values, 0, values.length);
         return new LispVector(values);

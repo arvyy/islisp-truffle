@@ -1,14 +1,12 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.LispStream;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.DirectCallNode;
-import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.source.Source;
 import com.oracle.truffle.api.source.SourceSection;
 
@@ -17,7 +15,7 @@ import java.io.IOException;
 /**
  * Implements `format` function.
  */
-public class ISLISPFormat extends RootNode {
+public class ISLISPFormat extends ISLISPBuiltinFunctionRootNode {
 
     @Child
     DirectCallNode formatChar;
@@ -34,17 +32,8 @@ public class ISLISPFormat extends RootNode {
     @Child
     DirectCallNode formatFreshLine;
 
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
-
     ISLISPFormat(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
-    }
-
-    @Override
-    public String getName() {
-        return "format";
+        super("format", vararg(2), language);
     }
 
     @Override
@@ -57,12 +46,8 @@ public class ISLISPFormat extends RootNode {
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         var ctx = ISLISPContext.get(this);
-        var argsLen = frame.getArguments().length;
-        if (argsLen < 3) {
-            return errorSignalerNode.signalWrongArgumentCount(argsLen - 1, 2, -1);
-        }
         String formatString;
         if (frame.getArguments()[2] instanceof String s) {
             formatString = s;

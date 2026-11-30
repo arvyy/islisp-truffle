@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.Closure;
 import com.github.arvyy.islisp.runtime.LispBigInteger;
@@ -13,7 +12,6 @@ import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.source.Source;
 import com.oracle.truffle.api.source.SourceSection;
 
@@ -22,22 +20,18 @@ import com.oracle.truffle.api.source.SourceSection;
  */
 //TODO most-positive-float, most-negative-float
 @TypeSystemReference(ISLISPTypes.class)
-public abstract class ISLISPFloat extends RootNode {
+public abstract class ISLISPFloat extends ISLISPBuiltinFunctionRootNode {
 
     @Override
     public boolean isCloningAllowed() {
         return true;
     }
 
-    @Child
-    private ISLISPErrorSignalerNode errorSignalerNode;
-
     @CompilerDirectives.CompilationFinal
     private LispClass numberClass;
 
     ISLISPFloat(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("float", arg(1), language);
     }
 
     @Override
@@ -50,20 +44,11 @@ public abstract class ISLISPFloat extends RootNode {
     }
 
     @Override
-    public String getName() {
-        return "float";
-    }
-
-    @Override
-    public final Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length != 2) {
-            return errorSignalerNode.signalWrongArgumentCount(frame.getArguments().length - 1, 1, 1);
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1]);
     }
 
     abstract Object executeGeneric(Object arg);
-
 
     @Specialization
     double executeInt(int i) {

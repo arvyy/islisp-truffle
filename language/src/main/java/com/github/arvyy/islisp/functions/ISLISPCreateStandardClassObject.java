@@ -9,12 +9,11 @@ import com.github.arvyy.islisp.runtime.StandardClassObject;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `create` method for &lt;standard-class&gt;.
  */
-public class ISLISPCreateStandardClassObject extends RootNode {
+public class ISLISPCreateStandardClassObject extends ISLISPBuiltinFunctionRootNode {
 
     @Child
     ISLISPFunctionDispatchNode dispatchNode;
@@ -23,12 +22,12 @@ public class ISLISPCreateStandardClassObject extends RootNode {
     private LispFunction initializeObjectFunction;
 
     ISLISPCreateStandardClassObject(TruffleLanguage<?> language) {
-        super(language);
+        super("create", vararg(1), language);
         dispatchNode = ISLISPFunctionDispatchNodeGen.create();
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         if (initializeObjectFunction == null) {
             var ctx = ISLISPContext.get(this);
             initializeObjectFunction = ctx.getRootModule().lookupFunction(ctx.namedSymbol("initialize-object"));

@@ -8,7 +8,6 @@ import com.oracle.truffle.api.TruffleStackTrace;
 import com.oracle.truffle.api.TruffleStackTraceElement;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.Node;
-import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.source.SourceSection;
 
 import java.util.ArrayList;
@@ -18,14 +17,14 @@ import java.util.List;
  * Get current stacktrace; used as a default method implementation for
  * fill-stacktrace for condition.
  */
-public class ISLISPCurrentStacktrace extends RootNode {
+public class ISLISPCurrentStacktrace extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPCurrentStacktrace(TruffleLanguage<?> language) {
-        super(language);
+        super("current-stacktrace", arg(0), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         return currentStacktrace();
     }
 
@@ -66,7 +65,6 @@ public class ISLISPCurrentStacktrace extends RootNode {
         }
         return findSourceSection(n.getParent());
     }
-
 
     /**
      * Construct LispFunction using this root node.

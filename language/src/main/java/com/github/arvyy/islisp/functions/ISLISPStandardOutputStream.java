@@ -4,19 +4,18 @@ import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `standard-output` function.
  */
-public class ISLISPStandardOutputStream extends RootNode {
+public class ISLISPStandardOutputStream extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPStandardOutputStream(TruffleLanguage<?> language) {
-        super(language);
+        super("standard-output", arg(0), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         return ISLISPContext.get(this).currentOutputStreamReference().getValue();
     }
 

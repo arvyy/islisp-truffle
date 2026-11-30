@@ -1,35 +1,23 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.source.Source;
 
 /**
  * Implements `eval` function used for interop with other truffle languages.
  */
-public class ISLISPEval extends RootNode {
-
-    @Child
-    private ISLISPErrorSignalerNode errorSignalerNode;
+public class ISLISPEval extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPEval(TruffleLanguage<?> lang) {
-        super(lang);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("eval", arg(2), lang);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length != 3) {
-            return errorSignalerNode.signalWrongArgumentCount(
-                frame.getArguments().length - 1,
-                2,
-                2);
-        }
+    public Object executeImpl(VirtualFrame frame) {
         var lang = (String) frame.getArguments()[1];
         var script = (String) frame.getArguments()[2];
         return executeBoundary(lang, script);

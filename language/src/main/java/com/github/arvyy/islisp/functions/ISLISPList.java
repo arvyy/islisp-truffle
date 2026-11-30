@@ -5,19 +5,18 @@ import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.Pair;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `list` function.
  */
-public class ISLISPList extends RootNode {
+public class ISLISPList extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPList(TruffleLanguage<?> language) {
-        super(language);
+        super("list", vararg(0), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         Object tail = ISLISPContext.get(this).getNil();
         for (int i = frame.getArguments().length - 1; i > 0; i--) {
             tail = new Pair(frame.getArguments()[i], tail);

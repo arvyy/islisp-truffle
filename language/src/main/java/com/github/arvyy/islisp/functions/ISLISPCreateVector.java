@@ -5,21 +5,20 @@ import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.LispVector;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 import java.util.Arrays;
 
 /**
  * Implements `create-vector` function; creates a vector instance.
  */
-public class ISLISPCreateVector extends RootNode {
+public class ISLISPCreateVector extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPCreateVector(TruffleLanguage<?> language) {
-        super(language);
+        super("create-vector", arg(1, 2), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         Object el;
         if (frame.getArguments().length == 3) {
             el = frame.getArguments()[2];
