@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispChar;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.LispStream;
@@ -10,27 +9,22 @@ import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 import java.io.IOException;
 
 /**
  * Implements `format-char` function, that writes a given character to output stream.
  */
-public abstract class ISLISPFormatChar extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPFormatChar extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPFormatChar(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("format-char", arg(2), language);
     }
 
     abstract Object executeGeneric(Object stream, Object ch);
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1], frame.getArguments()[2]);
     }
 
@@ -50,7 +44,6 @@ public abstract class ISLISPFormatChar extends RootNode {
         ISLISPContext r = ISLISPContext.get(this);
         return errorSignalerNode.signalWrongType(c, r.getRootModule().lookupClass(r.namedSymbol("<char>")));
     }
-
 
     @CompilerDirectives.TruffleBoundary
     Object doPrint(LispStream s, int codepoint) {

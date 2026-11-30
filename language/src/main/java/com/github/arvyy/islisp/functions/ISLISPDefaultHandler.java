@@ -8,7 +8,6 @@ import com.github.arvyy.islisp.nodes.ISLISPInteractiveDebugger;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements default condition-handler. Equivalent to
@@ -16,7 +15,7 @@ import com.oracle.truffle.api.nodes.RootNode;
  *   (report-condition condition (error-output))
  *   (exit 1))
  */
-public class ISLISPDefaultHandler extends RootNode {
+public class ISLISPDefaultHandler extends ISLISPBuiltinFunctionRootNode {
 
     @Child
     private ISLISPFunctionDispatchNode dispatchNode;
@@ -30,14 +29,14 @@ public class ISLISPDefaultHandler extends RootNode {
         TruffleLanguage<?> language,
         boolean isInteractive
     ) {
-        super(language);
+        super("default-handler", arg(1), language);
         this.isInteractive = isInteractive;
         dispatchNode = ISLISPFunctionDispatchNodeGen.create();
         interactiveDebugger = new ISLISPInteractiveDebugger();
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         var ctx = ISLISPContext.get(this);
         var exitFunction = ctx.getRootModule().lookupFunction(ctx.namedSymbol("exit"));
         var reportConditionFunction = ctx.getRootModule().lookupFunction(ctx.namedSymbol("report-condition"));

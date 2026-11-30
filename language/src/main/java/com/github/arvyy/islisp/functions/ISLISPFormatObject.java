@@ -2,14 +2,12 @@ package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.Utils;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.*;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -18,18 +16,14 @@ import java.util.List;
 /**
  * Implements `format-object` function, that writes a given object to output stream.
  */
-public abstract class ISLISPFormatObject extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPFormatObject extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPFormatObject(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("format-object", arg(3), language);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1], frame.getArguments()[2], frame.getArguments()[3]);
     }
 

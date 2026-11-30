@@ -4,19 +4,18 @@ import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `error-output` function.
  */
-public class ISLISPErrorOutputStream extends RootNode {
+public class ISLISPErrorOutputStream extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPErrorOutputStream(TruffleLanguage<?> language) {
-        super(language);
+        super("error-output", arg(0), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         return ISLISPContext.get(this).currentErrorStreamReference().getValue();
     }
 

@@ -5,7 +5,6 @@ import com.github.arvyy.islisp.Utils;
 import com.github.arvyy.islisp.exceptions.ISLISPContinueException;
 import com.github.arvyy.islisp.exceptions.ISLISPError;
 import com.github.arvyy.islisp.exceptions.ISLISPUncaughtConditionException;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPFunctionDispatchNode;
 import com.github.arvyy.islisp.nodes.ISLISPFunctionDispatchNodeGen;
 import com.github.arvyy.islisp.runtime.LispFunction;
@@ -13,7 +12,6 @@ import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.DirectCallNode;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `signal-condition` function. In case a condition is continuable,
@@ -21,13 +19,10 @@ import com.oracle.truffle.api.nodes.RootNode;
  * a control flow except unwinds back to the signal-condition call. If the condition isn't continuable,
  * an exception is raised to unwind to the handler.
  */
-public class ISLISPSignalCondition extends RootNode {
+public class ISLISPSignalCondition extends ISLISPBuiltinFunctionRootNode {
 
     @Child
     ISLISPFunctionDispatchNode dispatchNode;
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
 
     @Child
     DirectCallNode fillStacktrace;
@@ -39,9 +34,8 @@ public class ISLISPSignalCondition extends RootNode {
     DirectCallNode setStacktrace;
 
     ISLISPSignalCondition(TruffleLanguage<?> language) {
-        super(language);
+        super("signal-condition", arg(2), language);
         dispatchNode = ISLISPFunctionDispatchNodeGen.create();
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
     }
 
     private DirectCallNode createFor(String fnName) {
@@ -51,7 +45,7 @@ public class ISLISPSignalCondition extends RootNode {
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         var ctx = ISLISPContext.get(this);
         if (fillStacktrace == null) {
             CompilerDirectives.transferToInterpreterAndInvalidate();
@@ -64,9 +58,6 @@ public class ISLISPSignalCondition extends RootNode {
         if (setStacktrace == null) {
             CompilerDirectives.transferToInterpreterAndInvalidate();
             setStacktrace = createFor("set-condition-stacktrace");
-        }
-        if (frame.getArguments().length != 3) {
-            return errorSignalerNode.signalWrongArgumentCount(frame.getArguments().length, 2, 2);
         }
         // TODO validate condition is actually condition
         var conditionValue = frame.getArguments()[1];

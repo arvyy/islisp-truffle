@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.LispVector;
 import com.oracle.truffle.api.TruffleLanguage;
@@ -12,27 +11,19 @@ import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.interop.InvalidArrayIndexException;
 import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.library.CachedLibrary;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `truffle-object-fields` function, which returns fields as a list of strings
  * in a given object.
  */
-public abstract class ISLISPTruffleObjectFields extends RootNode {
-
-    @Child
-    private ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPTruffleObjectFields extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPTruffleObjectFields(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("truffle-object-fields", arg(1), language);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length != 2) {
-            return errorSignalerNode.signalWrongArgumentCount(frame.getArguments().length - 1, 1, 1);
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         try {
             return executeGeneric(frame.getArguments()[1]);
         } catch (UnsupportedMessageException | InvalidArrayIndexException e) {

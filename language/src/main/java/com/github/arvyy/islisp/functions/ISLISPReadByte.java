@@ -2,7 +2,6 @@ package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.Utils;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.LispStream;
 import com.oracle.truffle.api.CompilerDirectives;
@@ -11,24 +10,19 @@ import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.DirectCallNode;
-import com.oracle.truffle.api.nodes.RootNode;
 
 import java.io.IOException;
 
 /**
  * Implements `read-byte` procedure.
  */
-public abstract class ISLISPReadByte extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPReadByte extends ISLISPBuiltinFunctionRootNode {
 
     @Child
     DirectCallNode standardInput;
 
     ISLISPReadByte(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("read-byte", arg(0, 3), language);
     }
 
     abstract Object executeGeneric(Object stream, Object eosErrorP, Object eosValue);
@@ -47,14 +41,7 @@ public abstract class ISLISPReadByte extends RootNode {
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length > 4) {
-            return errorSignalerNode.signalWrongArgumentCount(
-                frame.getArguments().length - 1,
-                0,
-                3
-            );
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         var ctx = ISLISPContext.get(this);
         Object stream;
         Object eosErrorp;

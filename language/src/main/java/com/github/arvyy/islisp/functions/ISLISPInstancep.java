@@ -9,19 +9,18 @@ import com.oracle.truffle.api.dsl.Cached;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.DirectCallNode;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `instancep` predicate, returning if a given object belongs to given class.
  */
-public abstract class ISLISPInstancep extends RootNode {
+public abstract class ISLISPInstancep extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPInstancep(TruffleLanguage<?> language) {
-        super(language);
+        super("instancep", arg(2), language);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1], frame.getArguments()[2]);
     }
 

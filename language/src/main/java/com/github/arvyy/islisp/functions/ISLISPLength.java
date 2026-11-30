@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.*;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Specialization;
@@ -9,23 +8,18 @@ import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.library.CachedLibrary;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `length` function, return the size of a given sequence.
  */
-public abstract class ISLISPLength extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode islispErrorSignalerNode;
+public abstract class ISLISPLength extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPLength(TruffleLanguage<?> language) {
-        super(language);
-        islispErrorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("length", arg(1), language);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1]);
     }
 
@@ -52,7 +46,7 @@ public abstract class ISLISPLength extends RootNode {
             return 0;
         } else {
             var ctx = ISLISPContext.get(this);
-            return islispErrorSignalerNode.signalDomainError(
+            return errorSignalerNode.signalDomainError(
                     "Not a sequence",
                     s,
                     ctx.getRootModule().lookupClass(ctx.namedSymbol("<list>")));
@@ -80,7 +74,7 @@ public abstract class ISLISPLength extends RootNode {
         try {
             return (int) interop.getArraySize(o);
         } catch (UnsupportedMessageException e) {
-            return islispErrorSignalerNode.signalTruffleInteropError(e);
+            return errorSignalerNode.signalTruffleInteropError(e);
         }
     }
 

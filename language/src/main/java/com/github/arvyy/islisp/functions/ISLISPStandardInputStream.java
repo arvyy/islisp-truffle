@@ -4,19 +4,18 @@ import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `standard-input` function.
  */
-public class ISLISPStandardInputStream extends RootNode {
+public class ISLISPStandardInputStream extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPStandardInputStream(TruffleLanguage<?> language) {
-        super(language);
+        super("standard-input", arg(0), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         return ISLISPContext.get(this).currentInputStreamReference().getValue();
     }
 

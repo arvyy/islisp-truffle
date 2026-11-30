@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.*;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
@@ -13,26 +12,18 @@ import com.oracle.truffle.api.interop.InvalidArrayIndexException;
 import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.interop.UnsupportedTypeException;
 import com.oracle.truffle.api.library.CachedLibrary;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `set-aref` function.
  */
-public abstract class ISLISPSetAref extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPSetAref extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPSetAref(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("set-aref", vararg(2), language);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length < 3) {
-            return errorSignalerNode.signalWrongArgumentCount(frame.getArguments().length, 2, -1);
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         int[] lookup = new int[frame.getArguments().length - 3];
         for (var i = 0; i < lookup.length; i++) {
             var arg = frame.getArguments()[i + 3];

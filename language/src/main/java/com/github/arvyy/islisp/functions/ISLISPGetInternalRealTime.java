@@ -4,20 +4,19 @@ import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements a `get-internal-real-time` function (and also aliased under `get-internal-run-time`),
  * unix timestamp in milliseconds.
  */
-public class ISLISPGetInternalRealTime extends RootNode {
+public class ISLISPGetInternalRealTime extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPGetInternalRealTime(TruffleLanguage<?> language) {
-        super(language);
+        super("get-internal-real-time", arg(0), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
+    public Object executeImpl(VirtualFrame frame) {
         var time = System.currentTimeMillis();
         return ISLISPTypes.longToBigInt(time);
     }

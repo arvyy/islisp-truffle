@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.Closure;
 import com.github.arvyy.islisp.runtime.LispBigInteger;
@@ -12,7 +11,6 @@ import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.profiles.CountingConditionProfile;
 import com.oracle.truffle.api.source.Source;
 import com.oracle.truffle.api.source.SourceSection;
@@ -21,22 +19,13 @@ import com.oracle.truffle.api.source.SourceSection;
  * Implements numeric comparator `>`.
  */
 @TypeSystemReference(ISLISPTypes.class)
-public abstract class ISLISPNumericGt extends RootNode {
+public abstract class ISLISPNumericGt extends ISLISPBuiltinFunctionRootNode {
 
     private final CountingConditionProfile profile;
 
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
-
     ISLISPNumericGt(TruffleLanguage<?> language) {
-        super(language);
+        super(">", arg(2), language);
         profile = CountingConditionProfile.create();
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
-    }
-
-    @Override
-    public String getName() {
-        return ">";
     }
 
     @Override
@@ -51,7 +40,7 @@ public abstract class ISLISPNumericGt extends RootNode {
     abstract Object executeGeneric(Object a, Object b);
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric((Object) frame.getArguments()[1], (Object) frame.getArguments()[2]);
     }
 

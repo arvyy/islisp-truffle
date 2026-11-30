@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.LispBigInteger;
 import com.github.arvyy.islisp.runtime.LispFunction;
@@ -11,7 +10,6 @@ import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 import java.io.IOException;
 
@@ -19,20 +17,16 @@ import java.io.IOException;
  * Implements `format-integer` function, that writes a given integer to output stream.
  */
 @TypeSystemReference(ISLISPTypes.class)
-public abstract class ISLISPFormatInteger extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPFormatInteger extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPFormatInteger(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("format-integer", arg(3), language);
     }
 
     abstract Object executeGeneric(Object stream, Object integer, Object radix);
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1], frame.getArguments()[2], frame.getArguments()[3]);
     }
 
@@ -64,7 +58,6 @@ public abstract class ISLISPFormatInteger extends RootNode {
         ISLISPContext r = ISLISPContext.get(this);
         return errorSignalerNode.signalWrongType(radix, r.getRootModule().lookupClass(r.namedSymbol("<integer>")));
     }
-
 
     @CompilerDirectives.TruffleBoundary
     Object doPrint(LispStream s, int value, int radix) {

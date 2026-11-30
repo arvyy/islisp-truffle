@@ -2,7 +2,6 @@ package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.Utils;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.Pair;
 import com.oracle.truffle.api.TruffleLanguage;
@@ -11,29 +10,18 @@ import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.interop.InteropException;
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.library.CachedLibrary;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `mapl` function.
  */
-public abstract class ISLISPMapl extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPMapl extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPMapl(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("mapl", vararg(2), language);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length < 3) {
-            return errorSignalerNode.signalWrongArgumentCount(
-                frame.getArguments().length - 1,
-                2,
-                -1);
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         var lists = new Object[frame.getArguments().length - 2];
         System.arraycopy(frame.getArguments(), 2, lists, 0, lists.length);
         try {

@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.nodes.ISLISPTypesGen;
 import com.github.arvyy.islisp.runtime.Closure;
@@ -14,35 +13,24 @@ import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.nodes.UnexpectedResultException;
 import com.oracle.truffle.api.source.Source;
 import com.oracle.truffle.api.source.SourceSection;
-
 
 /**
  * Implements numeric subtraction function `-`.
  */
 @TypeSystemReference(ISLISPTypes.class)
 @ReportPolymorphism
-public abstract class ISLISPSubtract extends RootNode {
+public abstract class ISLISPSubtract extends ISLISPBuiltinFunctionRootNode {
 
     @Override
     public boolean isCloningAllowed() {
         return true;
     }
 
-    @Child
-    private ISLISPErrorSignalerNode errorSignalerNode;
-
     ISLISPSubtract(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
-    }
-
-    @Override
-    public String getName() {
-        return "-";
+        super("-", vararg(1), language);
     }
 
     @Override

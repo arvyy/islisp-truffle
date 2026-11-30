@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.LispBigInteger;
 import com.github.arvyy.islisp.runtime.LispFunction;
@@ -12,7 +11,6 @@ import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.ExplodeLoop;
-import com.oracle.truffle.api.nodes.RootNode;
 
 import java.math.BigDecimal;
 
@@ -20,24 +18,17 @@ import java.math.BigDecimal;
  * Implements numeric division function `quotient`.
  */
 @TypeSystemReference(ISLISPTypes.class)
-public abstract class ISLISPQuotient extends RootNode {
-
-    @Child
-    private ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPQuotient extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPQuotient(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("quotient", vararg(2), language);
     }
 
     abstract Object executeGeneric(Object a, Object b);
 
     @Override
     @ExplodeLoop
-    public final Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length < 2) {
-            return errorSignalerNode.signalWrongArgumentCount(frame.getArguments().length - 1, 2, -1);
-        }
+    public final Object executeImpl(VirtualFrame frame) {
         Object result = frame.getArguments()[1];
         for (int i = 2; i < frame.getArguments().length; i++) {
             result = executeGeneric(result, frame.getArguments()[i]);

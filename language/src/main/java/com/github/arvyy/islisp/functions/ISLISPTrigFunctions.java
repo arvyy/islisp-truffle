@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.LispBigInteger;
 import com.github.arvyy.islisp.runtime.LispFunction;
@@ -12,32 +11,24 @@ import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements various single-argument trig functions.
  */
 @TypeSystemReference(ISLISPTypes.class)
 @ReportPolymorphism
-public abstract class ISLISPTrigFunctions extends RootNode {
+public abstract class ISLISPTrigFunctions extends ISLISPBuiltinFunctionRootNode {
 
     private final DoubleFunction impl;
 
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
-
-    ISLISPTrigFunctions(TruffleLanguage<?> language, DoubleFunction impl) {
-        super(language);
+    ISLISPTrigFunctions(TruffleLanguage<?> language, String name, DoubleFunction impl) {
+        super(name, arg(1), language);
         this.impl = impl;
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         var args = frame.getArguments();
-        if (args.length != 2) {
-            return errorSignalerNode.signalWrongArgumentCount(args.length - 1, 1, 1);
-        }
         return executeGeneric(args[1]);
     }
 
@@ -92,7 +83,7 @@ public abstract class ISLISPTrigFunctions extends RootNode {
      * @return lisp function
      */
     public static LispFunction makeLispFunctionSin(TruffleLanguage<?> lang) {
-        return new LispFunction(ISLISPTrigFunctionsNodeGen.create(lang, new SinFunction()).getCallTarget());
+        return new LispFunction(ISLISPTrigFunctionsNodeGen.create(lang, "sin", new SinFunction()).getCallTarget());
     }
 
     /**
@@ -102,7 +93,7 @@ public abstract class ISLISPTrigFunctions extends RootNode {
      * @return lisp function
      */
     public static LispFunction makeLispFunctionCos(TruffleLanguage<?> lang) {
-        return new LispFunction(ISLISPTrigFunctionsNodeGen.create(lang, new CosFunction()).getCallTarget());
+        return new LispFunction(ISLISPTrigFunctionsNodeGen.create(lang, "cos", new CosFunction()).getCallTarget());
     }
 
     /**
@@ -112,7 +103,7 @@ public abstract class ISLISPTrigFunctions extends RootNode {
      * @return lisp function
      */
     public static LispFunction makeLispFunctionTan(TruffleLanguage<?> lang) {
-        return new LispFunction(ISLISPTrigFunctionsNodeGen.create(lang, new TanFunction()).getCallTarget());
+        return new LispFunction(ISLISPTrigFunctionsNodeGen.create(lang, "tan", new TanFunction()).getCallTarget());
     }
 
 }

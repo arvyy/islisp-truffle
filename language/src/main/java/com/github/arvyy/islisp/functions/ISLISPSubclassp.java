@@ -8,19 +8,18 @@ import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Cached;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `subclassp` predicate function, that returns if one class is a subclass of another.
  */
-public abstract class ISLISPSubclassp extends RootNode {
+public abstract class ISLISPSubclassp extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPSubclassp(TruffleLanguage<?> language) {
-        super(language);
+        super("subclassp", arg(2), language);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1], frame.getArguments()[2]);
     }
 

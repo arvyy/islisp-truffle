@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.LispBigInteger;
 import com.github.arvyy.islisp.runtime.LispFunction;
@@ -12,7 +11,6 @@ import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 import java.math.BigDecimal;
 
@@ -21,25 +19,18 @@ import java.math.BigDecimal;
  */
 @TypeSystemReference(ISLISPTypes.class)
 @ReportPolymorphism
-public abstract class ISLISPRoundingFunctions extends RootNode {
+public abstract class ISLISPRoundingFunctions extends ISLISPBuiltinFunctionRootNode {
 
     private final RoundingFunction impl;
 
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
-
-    ISLISPRoundingFunctions(TruffleLanguage<?> language, RoundingFunction impl) {
-        super(language);
+    ISLISPRoundingFunctions(TruffleLanguage<?> language, String name, RoundingFunction impl) {
+        super(name, arg(1), language);
         this.impl = impl;
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
     }
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         var args = frame.getArguments();
-        if (args.length != 2) {
-            return errorSignalerNode.signalWrongArgumentCount(args.length - 1, 1, 1);
-        }
         return executeGeneric(args[1]);
     }
 
@@ -121,7 +112,8 @@ public abstract class ISLISPRoundingFunctions extends RootNode {
      * @return lisp function
      */
     public static LispFunction makeLispFunctionCeiling(TruffleLanguage<?> lang) {
-        return new LispFunction(ISLISPRoundingFunctionsNodeGen.create(lang, new CeilingFunction()).getCallTarget());
+        return new LispFunction(
+            ISLISPRoundingFunctionsNodeGen.create(lang, "ceiling", new CeilingFunction()).getCallTarget());
     }
 
     /**
@@ -131,7 +123,8 @@ public abstract class ISLISPRoundingFunctions extends RootNode {
      * @return lisp function
      */
     public static LispFunction makeLispFunctionFloor(TruffleLanguage<?> lang) {
-        return new LispFunction(ISLISPRoundingFunctionsNodeGen.create(lang, new FloorFunction()).getCallTarget());
+        return new LispFunction(
+            ISLISPRoundingFunctionsNodeGen.create(lang, "floor", new FloorFunction()).getCallTarget());
     }
 
     /**
@@ -141,7 +134,8 @@ public abstract class ISLISPRoundingFunctions extends RootNode {
      * @return lisp function
      */
     public static LispFunction makeLispFunctionTruncate(TruffleLanguage<?> lang) {
-        return new LispFunction(ISLISPRoundingFunctionsNodeGen.create(lang, new TruncateFunction()).getCallTarget());
+        return new LispFunction(
+            ISLISPRoundingFunctionsNodeGen.create(lang, "truncate", new TruncateFunction()).getCallTarget());
     }
 
     /**
@@ -151,7 +145,8 @@ public abstract class ISLISPRoundingFunctions extends RootNode {
      * @return lisp function
      */
     public static LispFunction makeLispFunctionRound(TruffleLanguage<?> lang) {
-        return new LispFunction(ISLISPRoundingFunctionsNodeGen.create(lang, new RoundFunction()).getCallTarget());
+        return new LispFunction(
+            ISLISPRoundingFunctionsNodeGen.create(lang, "round", new RoundFunction()).getCallTarget());
     }
 
 }

@@ -1,31 +1,22 @@
 package com.github.arvyy.islisp.functions;
 
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.LispStream;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 /**
  * Implements `get-output-stream-string` function.
  */
-public class ISLISPGetOutputStreamString extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public class ISLISPGetOutputStreamString extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPGetOutputStreamString(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("get-output-stream-string", arg(1), language);
     }
 
     @Override
-    public Object execute(VirtualFrame frame) {
-        if (frame.getArguments().length != 2) {
-            return errorSignalerNode.signalWrongArgumentCount(frame.getArguments().length - 1, 1, 1);
-        }
+    public Object executeImpl(VirtualFrame frame) {
         var arg = frame.getArguments()[1];
         if (arg instanceof LispStream s) {
             return executeBoundary(s);

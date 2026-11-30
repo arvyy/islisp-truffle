@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.LispStream;
 import com.oracle.truffle.api.CompilerDirectives;
@@ -9,27 +8,22 @@ import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.RootNode;
 
 import java.io.IOException;
 
 /**
  * Implements `format-float` function.
  */
-public abstract class ISLISPFormatFloat extends RootNode {
-
-    @Child
-    ISLISPErrorSignalerNode errorSignalerNode;
+public abstract class ISLISPFormatFloat extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPFormatFloat(TruffleLanguage<?> language) {
-        super(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        super("format-float", arg(2), language);
     }
 
     abstract Object executeGeneric(Object stream, Object f);
 
     @Override
-    public final Object execute(VirtualFrame frame) {
+    public final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1], frame.getArguments()[2]);
     }
 
@@ -49,7 +43,6 @@ public abstract class ISLISPFormatFloat extends RootNode {
         ISLISPContext r = ISLISPContext.get(this);
         return errorSignalerNode.signalWrongType(f, r.getRootModule().lookupClass(r.namedSymbol("<float>")));
     }
-
 
     @CompilerDirectives.TruffleBoundary
     Object doPrint(LispStream stream, double f) {
