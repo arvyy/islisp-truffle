@@ -104,9 +104,7 @@ public class ISLISPModule implements TruffleObject {
      */
     @CompilerDirectives.TruffleBoundary
     public void registerGlobalVar(Symbol symbolReference, Object init, boolean readonly, SourceSection sourceSection) {
-        var v = new ValueReference(sourceSection);
-        v.setValue(init);
-        v.setReadOnly(readonly);
+        var v = new ValueReference(init, readonly, sourceSection);
         globalVars.put(symbolReference, v);
         visibleMembers.put("var " + symbolReference.name(), v);
     }

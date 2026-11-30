@@ -127,7 +127,7 @@ public class ISLISPTruffleLanguage extends TruffleLanguage<ISLISPContext> {
 
     @Override
     protected Object getScope(ISLISPContext context) {
-        return context.getCurrentModule();
+        return context.new TopScopeView();
     }
 
     @Override

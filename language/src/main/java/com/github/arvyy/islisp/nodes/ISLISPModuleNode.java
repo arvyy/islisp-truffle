@@ -37,6 +37,8 @@ public class ISLISPModuleNode extends ISLISPExpressionNode {
         var ctx = ISLISPContext.get(this);
         if (ctx.getModule(source.name()) == null) {
             ctx.createModule(source.name(), source.requires(), source.provides());
+        } else {
+            ctx.getModuleNotReloadedAssumption(source.name()).invalidate();
         }
         ctx.setCurrentModule(ctx.getModule(source.name()));
         var nonDefinitionRoot = parser.expandAndExecuteDefinitions(source.name(), source.content());

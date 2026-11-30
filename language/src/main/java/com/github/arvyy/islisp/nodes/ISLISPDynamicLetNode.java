@@ -58,8 +58,7 @@ public class ISLISPDynamicLetNode extends ISLISPExpressionNode {
                 var existing = ctx.getModule(module).lookupDynamicVar(symbols[i]);
                 if (existing == null) {
                     // TODO granulize source section
-                    vars[i] = new ValueReference(getSourceSection());
-                    vars[i].setValue(null);
+                    vars[i] = new ValueReference(null, false, getSourceSection());
                     ctx.getModule(module).registerDynamicVar(symbols[i], vars[i]);
                 } else {
                     vars[i] = existing;

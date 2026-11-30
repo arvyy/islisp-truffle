@@ -3,6 +3,7 @@ package com.github.arvyy.islisp.nodes;
 import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.Symbol;
+import com.oracle.truffle.api.Assumption;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.instrumentation.StandardTags;
@@ -21,6 +22,9 @@ public class ISLISPGlobalFunctionCallNode extends ISLISPExpressionNode {
 
     @Child
     ISLISPErrorSignalerNode errorSignalerNode;
+
+    @CompilerDirectives.CompilationFinal
+    private Assumption moduleValid;
 
     @CompilerDirectives.CompilationFinal
     private LispFunction function;
@@ -60,9 +64,11 @@ public class ISLISPGlobalFunctionCallNode extends ISLISPExpressionNode {
     @Override
     @ExplodeLoop
     public Object executeGeneric(VirtualFrame frame) {
-        if (function == null) {
+        if (function == null || moduleValid == null || !moduleValid.isValid()) {
             CompilerDirectives.transferToInterpreterAndInvalidate();
-            function = ISLISPContext.get(this).getModule(module).lookupFunction(name, setf);
+            var ctx = ISLISPContext.get(this);
+            function = ctx.getModule(module).lookupFunction(name, setf);
+            moduleValid = ctx.getModuleNotReloadedAssumption(module).getAssumption();
             if (function == null) {
                 return errorSignalerNode.signalUndefinedFunction(name);
             }

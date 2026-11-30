@@ -40,8 +40,8 @@ public class ISLISPDefDynamicNode extends ISLISPExpressionNode {
     @Override
     public Object executeGeneric(VirtualFrame frame) {
         var ctx = ISLISPContext.get(this);
-        var dynamicVar = new ValueReference(getSourceSection());
-        dynamicVar.setValue(initializer.executeGeneric(frame));
+        var value = initializer.executeGeneric(frame);
+        var dynamicVar = new ValueReference(value, false, getSourceSection());
         ctx.getModule(module).registerDynamicVar(name, dynamicVar);
         return name;
     }

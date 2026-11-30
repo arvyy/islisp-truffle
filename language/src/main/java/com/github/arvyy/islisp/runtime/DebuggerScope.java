@@ -6,6 +6,7 @@ import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.frame.Frame;
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.interop.TruffleObject;
+import com.oracle.truffle.api.interop.UnknownIdentifierException;
 import com.oracle.truffle.api.interop.UnsupportedMessageException;
 import com.oracle.truffle.api.library.ExportLibrary;
 import com.oracle.truffle.api.library.ExportMessage;
@@ -62,7 +63,7 @@ public class DebuggerScope implements TruffleObject {
 
     @ExportMessage
     @CompilerDirectives.TruffleBoundary
-    Object readMember(String s) {
+    Object readMember(String s) throws UnknownIdentifierException {
         for (List<LocalScopeVariable> scopeVariable : scopeVariables) {
             var maybeValue = scopeVariable
                 .stream()
@@ -73,7 +74,7 @@ public class DebuggerScope implements TruffleObject {
                 return maybeValue.get();
             }
         }
-        return null;
+        throw UnknownIdentifierException.create(s);
     }
 
     Object getObject(int frameIndex, int frameSlot) {
@@ -85,6 +86,7 @@ public class DebuggerScope implements TruffleObject {
     }
 
     @ExportMessage
+    @CompilerDirectives.TruffleBoundary
     boolean isMemberReadable(String ignored) {
         return true;
     }
@@ -101,7 +103,7 @@ public class DebuggerScope implements TruffleObject {
 
     @ExportMessage
     Object toDisplayString(boolean ignored) {
-        return "test";
+        return "Debugger Scope";
     }
 
     @ExportMessage
