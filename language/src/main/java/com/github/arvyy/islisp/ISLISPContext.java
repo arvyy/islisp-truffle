@@ -7,8 +7,16 @@ import com.github.arvyy.islisp.parser.SyntaxObject;
 import com.github.arvyy.islisp.runtime.*;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
+import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
 import com.oracle.truffle.api.TruffleLanguage.Env;
+import com.oracle.truffle.api.interop.InteropLibrary;
+import com.oracle.truffle.api.interop.TruffleObject;
+import com.oracle.truffle.api.interop.UnknownIdentifierException;
+import com.oracle.truffle.api.interop.UnsupportedMessageException;
+import com.oracle.truffle.api.library.ExportLibrary;
+import com.oracle.truffle.api.library.ExportMessage;
 import com.oracle.truffle.api.nodes.Node;
+import com.oracle.truffle.api.utilities.CyclicAssumption;
 
 import java.util.*;
 import java.util.function.Function;
@@ -40,6 +48,7 @@ public class ISLISPContext {
     private Symbol t;
 
     private final Map<Symbol, ISLISPModule> modules;
+    private final Map<Symbol, CyclicAssumption> modulesNotReloadedAssumptions;
     private ISLISPModule currentModule = null;
 
     private final Map<SymbolReference, Map<SymbolReference, ValueReference>> symbolProperties;
@@ -61,20 +70,27 @@ public class ISLISPContext {
         this.env = env;
         symbols = new HashMap<>();
         modules = new HashMap<>();
+        modulesNotReloadedAssumptions = new HashMap<>();
         modules.put(namedSymbol("ROOT"), new ISLISPModule(namedSymbol("ROOT")));
+        modulesNotReloadedAssumptions.put(
+                namedSymbol("ROOT"),
+                new CyclicAssumption("Reload for module ROOT"));
         var truffleModule = new ISLISPModule(namedSymbol("builtin.truffle"));
         truffleModule.addImport(modules.get(namedSymbol("ROOT")));
         modules.put(namedSymbol("builtin.truffle"), truffleModule);
+        modulesNotReloadedAssumptions.put(
+                namedSymbol("builtin.truffle"),
+                new CyclicAssumption("Reload for module builtin.truffle"));
         var introspectionModule = new ISLISPModule(namedSymbol("builtin.introspection"));
         introspectionModule.addImport(modules.get(namedSymbol("ROOT")));
         modules.put(namedSymbol("builtin.introspection"), introspectionModule);
+        modulesNotReloadedAssumptions.put(
+                namedSymbol("builtin.introspection"),
+                new CyclicAssumption("Reload for module builtin.introspection"));
         symbolProperties = new HashMap<>();
-        currentOutputStream = new ValueReference(null);
-        currentOutputStream.setValue(new LispStream(null, env.out()));
-        currentInputStream = new ValueReference(null);
-        currentInputStream.setValue(new LispStream(env.in(), null));
-        currentErrorStream = new ValueReference(null);
-        currentErrorStream.setValue(new LispStream(null, env.err()));
+        currentOutputStream = new ValueReference(new LispStream(null, env.out()), false, null);
+        currentInputStream = new ValueReference(new LispStream(env.in(), null), false, null);
+        currentErrorStream = new ValueReference(new LispStream(null, env.err()), false, null);
         initBuiltinVars();
         initBuiltinClasses();
         initGlobalFunctions();
@@ -90,6 +106,17 @@ public class ISLISPContext {
     @CompilerDirectives.TruffleBoundary
     public ISLISPModule getModule(Symbol module) {
         return modules.get(module);
+    }
+
+    /**
+     * Get cyclic assumption, invalidated whenever a module is reloaded.
+     *
+     * @param module name
+     * @return assumption for checking if it was reloaded
+     */
+    @CompilerDirectives.TruffleBoundary
+    public CyclicAssumption getModuleNotReloadedAssumption(Symbol module) {
+        return modulesNotReloadedAssumptions.get(module);
     }
 
     /**
@@ -131,6 +158,7 @@ public class ISLISPContext {
             m.addExport(export);
         }
         modules.put(module, m);
+        modulesNotReloadedAssumptions.put(module, new CyclicAssumption("Reload for module " + module));
         return m;
     }
 
@@ -443,7 +471,7 @@ public class ISLISPContext {
     public ValueReference lookupSymbolProperty(SymbolReference symbol, SymbolReference property) {
         symbolProperties.putIfAbsent(symbol, new HashMap<>());
         var properties = symbolProperties.get(symbol);
-        properties.putIfAbsent(property, new ValueReference(null));
+        properties.putIfAbsent(property, new ValueReference(null, false, null));
         return properties.get(property);
     }
 
@@ -546,6 +574,78 @@ public class ISLISPContext {
      */
     public int gensymIndex() {
         return gensymIndex++;
+    }
+
+
+    /**
+     * Gives "top level scope" view over the context,
+     * keying modules by their name.
+     */
+    @ExportLibrary(InteropLibrary.class)
+    public class TopScopeView implements TruffleObject {
+
+        @ExportMessage
+        boolean isScope() {
+            return true;
+        }
+
+        @ExportMessage
+        boolean hasScopeParent() {
+            return false;
+        }
+
+        @ExportMessage
+        Object getScopeParent() throws UnsupportedMessageException {
+            throw UnsupportedMessageException.create();
+        }
+
+        @ExportMessage
+        @TruffleBoundary
+        boolean hasMembers() {
+            return modules.size() > 0;
+        }
+
+        @ExportMessage
+        @TruffleBoundary
+        Object getMembers(boolean ignored) {
+            return new LispVector(
+                    modules.keySet()
+                        .stream()
+                        .map(s -> s.name())
+                        .toArray());
+        }
+
+        @ExportMessage
+        @TruffleBoundary
+        boolean isMemberReadable(String name) {
+            return modules.containsKey(namedSymbol(name));
+        }
+
+        @ExportMessage
+        @TruffleBoundary
+        Object readMember(String name) throws UnknownIdentifierException {
+            var s = namedSymbol(name);
+            if (!modules.containsKey(s)) {
+                throw UnknownIdentifierException.create(name);
+            }
+            return modules.get(s);
+        }
+
+        @ExportMessage
+        Object toDisplayString(boolean ignored) {
+            return "TopLevel Scope";
+        }
+
+        @ExportMessage
+        boolean hasLanguage() {
+            return true;
+        }
+
+        @ExportMessage
+        Class<ISLISPTruffleLanguage> getLanguage() {
+            return ISLISPTruffleLanguage.class;
+        }
+
     }
 
 }

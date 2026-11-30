@@ -3,6 +3,7 @@ package com.github.arvyy.islisp.nodes;
 import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.runtime.Symbol;
 import com.github.arvyy.islisp.runtime.ValueReference;
+import com.oracle.truffle.api.Assumption;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.source.SourceSection;
@@ -13,7 +14,13 @@ import com.oracle.truffle.api.source.SourceSection;
 public class ISLISPGlobalIdentifierNode extends ISLISPExpressionNode {
 
     @CompilerDirectives.CompilationFinal
+    private Assumption moduleValid;
+
+    @CompilerDirectives.CompilationFinal
     private ValueReference valueReference;
+
+    @CompilerDirectives.CompilationFinal
+    private Object value;
 
     @Child
     ISLISPErrorSignalerNode errorSignalerNode;
@@ -37,13 +44,24 @@ public class ISLISPGlobalIdentifierNode extends ISLISPExpressionNode {
 
     @Override
     public Object executeGeneric(VirtualFrame frame) {
-        if (valueReference == null) {
+        if (valueReference == null || moduleValid == null || !moduleValid.isValid()) {
             CompilerDirectives.transferToInterpreterAndInvalidate();
-            valueReference = ISLISPContext.get(this).getModule(module).lookupGlobalVar(name);
+            var ctx = ISLISPContext.get(this);
+            valueReference = ctx.getModule(module).lookupGlobalVar(name);
+            moduleValid = ctx.getModuleNotReloadedAssumption(module).getAssumption();
             if (valueReference == null) {
                 return errorSignalerNode.signalUnboundVariable(name);
             }
+            if (valueReference.isReadOnly()) {
+                value = valueReference.getValue();
+            } else {
+                value = null;
+            }
         }
-        return valueReference.getValue();
+        if (value == null) {
+            return valueReference.getValue();
+        } else {
+            return value;
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.github.arvyy.islisp.runtime;
 
+import com.github.arvyy.islisp.exceptions.ISLISPError;
 import com.oracle.truffle.api.source.SourceSection;
 
 /**
@@ -8,14 +9,17 @@ import com.oracle.truffle.api.source.SourceSection;
 public class ValueReference {
 
     private Object value;
-    private boolean readOnly;
+    private final boolean readOnly;
     private final SourceSection sourceSection;
 
     /**
-     *
+     * @param value held value, may be `null` until initialized
+     * @param readOnly if the value is readonly; allow inlining value if yes
      * @param sourceSection associated source section
      */
-    public ValueReference(SourceSection sourceSection) {
+    public ValueReference(Object value, boolean readOnly, SourceSection sourceSection) {
+        this.value = value;
+        this.readOnly = readOnly;
         this.sourceSection = sourceSection;
     }
 
@@ -32,6 +36,9 @@ public class ValueReference {
      * @param v value
      */
     public void setValue(Object v) {
+        if (readOnly) {
+            throw new ISLISPError("Attempted to set value to readonly reference", null);
+        }
         value = v;
     }
 
@@ -43,17 +50,10 @@ public class ValueReference {
     }
 
     /**
-     * Mark the value to be read only.
-     * @param readOnly
-     */
-    public void setReadOnly(boolean readOnly) {
-        this.readOnly = readOnly;
-    }
-
-    /**
      * @return source section of the declaration form.
      */
     public SourceSection getSourceLocation() {
         return sourceSection;
     }
+
 }
