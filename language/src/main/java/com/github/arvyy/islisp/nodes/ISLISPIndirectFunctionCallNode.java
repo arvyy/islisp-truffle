@@ -78,7 +78,7 @@ public class ISLISPIndirectFunctionCallNode extends ISLISPExpressionNode {
             }
         }
         var functionValue = fn.executeGeneric(frame);
-        return dispatchNode.executeDispatch(functionValue, argValues);
+        return dispatchNode.executeDispatch(functionValue, argValues, false);
     }
 
     @Override

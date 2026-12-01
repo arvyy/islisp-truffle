@@ -18,9 +18,6 @@ public class ISLISPWithHandlerNode extends ISLISPExpressionNode {
     private ISLISPExpressionNode[] body;
 
     @Child
-    ISLISPFunctionDispatchNode handlerDispatch;
-
-    @Child
     ISLISPErrorSignalerNode errorSignalerNode;
 
     /**
@@ -38,13 +35,13 @@ public class ISLISPWithHandlerNode extends ISLISPExpressionNode {
         super(sourceSection);
         this.handlerFunctionExpression = handlerFunctionExpression;
         this.body = body;
-        handlerDispatch = ISLISPFunctionDispatchNodeGen.create();
     }
 
     @Override
     @ExplodeLoop
     public Object executeGeneric(VirtualFrame frame) {
         var handlerFunctionValue = handlerFunctionExpression.executeGeneric(frame);
+        // TODO allow handlers to be truffle interop executable objects, not just islisp functions?
         if (handlerFunctionValue instanceof LispFunction handlerFunction)  {
             var ctx = ISLISPContext.get(this);
             ctx.pushHandler(handlerFunction);

@@ -43,11 +43,11 @@ public abstract class ISLISPGenericFunctionDispatchNode extends Node {
             );
             var closure = new Closure(null, newApplicableMethods, args);
             var fun = new LispFunction(closure, applicableMethods.aroundMethods().get(0));
-            return functionDispatchNode.executeDispatch(fun, args);
+            return functionDispatchNode.executeDispatch(fun, args, false);
         } else {
             for (int i = applicableMethods.beforeMethods().start(); i < applicableMethods.beforeMethods().end(); i++) {
                 var fun = new LispFunction(applicableMethods.beforeMethods().els()[i]);
-                functionDispatchNode.executeDispatch(fun, args);
+                functionDispatchNode.executeDispatch(fun, args, false);
             }
             var newApplicableMethods = new GenericMethodApplicableMethods(
                 applicableMethods.primaryMethods().drop(1),
@@ -57,10 +57,10 @@ public abstract class ISLISPGenericFunctionDispatchNode extends Node {
             );
             var closure = new Closure(null, newApplicableMethods, args);
             var fun = new LispFunction(closure, applicableMethods.primaryMethods().get(0));
-            var result = functionDispatchNode.executeDispatch(fun, args);
+            var result = functionDispatchNode.executeDispatch(fun, args, false);
             for (int i = applicableMethods.afterMethods().start(); i < applicableMethods.afterMethods().end(); i++) {
                 var afterFun = new LispFunction(applicableMethods.afterMethods().els()[i]);
-                functionDispatchNode.executeDispatch(afterFun, args);
+                functionDispatchNode.executeDispatch(afterFun, args, false);
             }
             return result;
         }
@@ -100,11 +100,11 @@ public abstract class ISLISPGenericFunctionDispatchNode extends Node {
             );
             var closure = new Closure(null, newApplicableMethods, args);
             var fun = new LispFunction(closure, applicableMethods.aroundMethods().get(0));
-            return functionDispatchNode.executeDispatch(fun, args);
+            return functionDispatchNode.executeDispatch(fun, args, false);
         } else {
             for (int i = applicableMethods.beforeMethods().start(); i < applicableMethods.beforeMethods().end(); i++) {
                 var fun = new LispFunction(applicableMethods.beforeMethods().els()[i]);
-                functionDispatchNode.executeDispatch(fun, args);
+                functionDispatchNode.executeDispatch(fun, args, false);
             }
             var newApplicableMethods = new GenericMethodApplicableMethods(
                 applicableMethods.primaryMethods().drop(1),
@@ -114,10 +114,10 @@ public abstract class ISLISPGenericFunctionDispatchNode extends Node {
             );
             var closure = new Closure(null, newApplicableMethods, args);
             var fun = new LispFunction(closure, applicableMethods.primaryMethods().get(0));
-            var result = functionDispatchNode.executeDispatch(fun, args);
+            var result = functionDispatchNode.executeDispatch(fun, args, false);
             for (int i = applicableMethods.afterMethods().start(); i < applicableMethods.afterMethods().end(); i++) {
                 var afterFun = new LispFunction(applicableMethods.afterMethods().els()[i]);
-                functionDispatchNode.executeDispatch(afterFun, args);
+                functionDispatchNode.executeDispatch(afterFun, args, false);
             }
             return result;
         }

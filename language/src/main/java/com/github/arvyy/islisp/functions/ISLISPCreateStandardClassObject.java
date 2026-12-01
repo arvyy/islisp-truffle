@@ -29,15 +29,17 @@ public class ISLISPCreateStandardClassObject extends ISLISPBuiltinFunctionRootNo
     @Override
     public Object executeImpl(VirtualFrame frame) {
         if (initializeObjectFunction == null) {
+            CompilerDirectives.transferToInterpreterAndInvalidate();
             var ctx = ISLISPContext.get(this);
             initializeObjectFunction = ctx.getRootModule().lookupFunction(ctx.namedSymbol("initialize-object"));
         }
         var clazz = (StandardClass) frame.getArguments()[1];
         var obj = new StandardClassObject(clazz, clazz.shape().getFactory().create());
-        var args = new Object[frame.getArguments().length - 1];
-        args[0] = obj;
-        System.arraycopy(frame.getArguments(), 2, args, 1, args.length - 1);
-        return dispatchNode.executeDispatch(initializeObjectFunction, args);
+        var args = new Object[frame.getArguments().length];
+        args[0] = initializeObjectFunction.closure();
+        args[1] = obj;
+        System.arraycopy(frame.getArguments(), 2, args, 2, args.length - 2);
+        return dispatchNode.executeDispatch(initializeObjectFunction, args, true);
     }
 
     /**
