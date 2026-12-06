@@ -166,7 +166,7 @@ public class Parser {
      * @return root node containing parsed expressions which weren't definitions
      */
     public ISLISPRootNode expandAndExecuteDefinitions(Symbol module, List<SyntaxObject> sexprs) {
-        var parserContext = new ParserContext(module);
+        var parserContext = ParserContext.create(module);
         var nonDefinitionExprs = new ArrayList<ISLISPExpressionNode>();
         for (var v: sexprs) {
             var expression = parseExpressionNode(parserContext, v, true);
@@ -386,8 +386,9 @@ public class Parser {
             var maybeLexicalSlot = parserContext.variables.get(symbol.identityReference());
             if (maybeLexicalSlot.isPresent()) {
                 var variableContext = maybeLexicalSlot.get();
-                var index = parserContext.frameDepth - variableContext.frameDepth;
+                var index = parserContext.currentFrameDepth() - variableContext.frameDepth;
                 var slot = variableContext.slot;
+                parserContext.markCapturingUntil(variableContext.frameDepth);
                 return new ISLISPLexicalIdentifierNode(index, slot, sexpr.source());
             } else {
                 return new ISLISPGlobalIdentifierNode(parserContext.module, symbol, sexpr.source());
@@ -541,7 +542,7 @@ public class Parser {
             slots.add(slot);
             var variableContext = new ParserContext.VariableContext();
             variableContext.slot = slot;
-            variableContext.frameDepth = parserContext.frameDepth;
+            variableContext.frameDepth = parserContext.currentFrameDepth();
             variableContext.name = varName.name();
             variableContext.declarationLocation = varSpecList.get(0).source();
             newLexicalScope.put(varName.identityReference(), variableContext);
@@ -678,7 +679,8 @@ public class Parser {
         var maybeVar = parserContext.variables.get(name.identityReference());
         if (maybeVar.isPresent()) {
             var variableContext = maybeVar.get();
-            var index = parserContext.frameDepth - variableContext.frameDepth;
+            var index = parserContext.currentFrameDepth() - variableContext.frameDepth;
+            parserContext.markCapturingUntil(variableContext.frameDepth);
             return new ISLISPSetqNode(parserContext.module, index, variableContext.slot, expr, sexpr.source());
         } else {
             return new ISLISPSetqNode(parserContext.module, name, expr, sexpr.source());
@@ -1086,7 +1088,8 @@ public class Parser {
         var maybeVar = parserContext.localFunctions.get(name.identityReference());
         if (maybeVar.isPresent()) {
             var variableContext = maybeVar.get();
-            var index = parserContext.frameDepth - variableContext.frameDepth;
+            var index = parserContext.currentFrameDepth() - variableContext.frameDepth;
+            parserContext.markCapturingUntil(variableContext.frameDepth);
             var functionLookup = new ISLISPLexicalIdentifierNode(index, variableContext.slot, args.get(0).source());
             return new ISLISPIndirectFunctionCallNode(
                     functionLookup,
@@ -1149,9 +1152,9 @@ public class Parser {
         var rootNode = new ISLISPRootNode(
             ctx.getLanguage(),
             new ISLISPExpressionNode[]{userDefinedFunctionNode},
-            parserContext.frameBuilder.build());
+            slotsAndNewContext.context.frameBuilder.build());
         rootNode.setName("(anonymous)");
-        return new ISLISPLambdaNode(rootNode);
+        return new ISLISPLambdaNode(slotsAndNewContext.context.currentClosureIsCapturing(), rootNode);
     }
 
     ISLISPLambdaNode parseLambda(ParserContext parserContext, SyntaxObject sexpr) {
@@ -1250,7 +1253,7 @@ public class Parser {
                 var slot = parserContext.frameBuilder.addSlot(FrameSlotKind.Object, null, null);
                 positionalArgumentSlots.add(slot);
                 var variableContext = new ParserContext.VariableContext();
-                variableContext.frameDepth = parserContext.frameDepth;
+                variableContext.frameDepth = parserContext.currentFrameDepth();
                 variableContext.slot = slot;
                 variableContext.name = arg.name();
                 variableContext.declarationLocation = argStx.source();
@@ -1261,7 +1264,7 @@ public class Parser {
                 state = stateAfterRestArg;
                 restSlot = parserContext.frameBuilder.addSlot(FrameSlotKind.Object, null, null);
                 var variableContext = new ParserContext.VariableContext();
-                variableContext.frameDepth = parserContext.frameDepth;
+                variableContext.frameDepth = parserContext.currentFrameDepth();
                 variableContext.slot = restSlot;
                 variableContext.name = arg.name();
                 variableContext.declarationLocation = argStx.source();
@@ -1299,7 +1302,8 @@ public class Parser {
         var maybeVar = parserContext.localFunctions.get(name.identityReference());
         if (maybeVar.isPresent()) {
             var variableContext = maybeVar.get();
-            var index = parserContext.frameDepth - variableContext.frameDepth;
+            var index = parserContext.currentFrameDepth() - variableContext.frameDepth;
+            parserContext.markCapturingUntil(variableContext.frameDepth);
             return new ISLISPLexicalIdentifierNode(index, variableContext.slot, sexpr.source());
         } else {
             return new ISLISPFunctionRefNode(parserContext.module, name, sexpr.source());
@@ -1355,7 +1359,7 @@ public class Parser {
             }
             var variableContext = new ParserContext.VariableContext();
             variableContext.slot = variableSlots[i];
-            variableContext.frameDepth = parserContext.frameDepth;
+            variableContext.frameDepth = parserContext.currentFrameDepth();
             variableContext.name = variableName.name();
             variableContext.declarationLocation = variable.get(0).source();
             variableNameMap.put(variableName.identityReference(), variableContext);
@@ -1384,7 +1388,7 @@ public class Parser {
             variableInitializers[i].setParserContext(parserContext);
             var variableContext = new ParserContext.VariableContext();
             variableContext.slot = variableSlots[i];
-            variableContext.frameDepth = parserContext.frameDepth;
+            variableContext.frameDepth = parserContext.currentFrameDepth();
             variableContext.name = variableName.name();
             variableContext.declarationLocation = variable.get(0).source();
             parserContext = parserContext.pushLexicalScope(Map.of(variableName.identityReference(), variableContext));
@@ -1416,7 +1420,7 @@ public class Parser {
             bindingSlots[i] = parserContext.frameBuilder.addSlot(FrameSlotKind.Object, null, null);
             var variableContext = new ParserContext.VariableContext();
             variableContext.slot = bindingSlots[i];
-            variableContext.frameDepth = parserContext.frameDepth;
+            variableContext.frameDepth = parserContext.currentFrameDepth();
             variableContext.name = name.name();
             variableContext.declarationLocation = function.get(0).source();
             if (bindingNameMap.containsKey(name.identityReference())) {

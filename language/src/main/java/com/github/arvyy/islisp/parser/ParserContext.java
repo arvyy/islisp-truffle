@@ -17,7 +17,7 @@ import java.util.Map;
  */
 public class ParserContext {
     final Symbol module;
-    final int frameDepth;
+    final List<ClosureScope> closureScopes;
     final LexicalScope<SymbolReference, VariableContext> variables;
     final LexicalScope<SymbolReference, VariableContext> localFunctions;
     final IdGen blocksIdGen;
@@ -26,10 +26,11 @@ public class ParserContext {
 
     final FrameDescriptor.Builder frameBuilder;
 
-    ParserContext(Symbol module) {
-        this(
+
+    public static ParserContext create(Symbol module) {
+        return new ParserContext(
                 module,
-                0,
+                List.of(),
                 new LexicalScope<>(),
                 new LexicalScope<>(),
                 new IdGen(),
@@ -38,9 +39,9 @@ public class ParserContext {
                 FrameDescriptor.newBuilder());
     }
 
-    ParserContext(
+    private ParserContext(
             Symbol module,
-            int frameDepth,
+            List<ClosureScope> closureScopes,
             LexicalScope<SymbolReference, VariableContext> variables,
             LexicalScope<SymbolReference, VariableContext> localFunctions,
             IdGen blocksIdGen,
@@ -48,7 +49,7 @@ public class ParserContext {
             LexicalScope<SymbolReference, Integer> tagbodyTags,
             FrameDescriptor.Builder frameBuilder) {
         this.module = module;
-        this.frameDepth = frameDepth;
+        this.closureScopes = closureScopes;
         this.variables = variables;
         this.localFunctions = localFunctions;
         this.blocksIdGen = blocksIdGen;
@@ -58,9 +59,16 @@ public class ParserContext {
     }
 
     ParserContext pushClosureScope() {
+        List<ClosureScope> lst;
+        if (closureScopes.isEmpty()) {
+            lst = List.of(new ClosureScope(1));
+        } else {
+            lst = new ArrayList<>(closureScopes);
+            lst.add(new ClosureScope(lst.size() + 1));
+        }
         return new ParserContext(
                 module,
-                frameDepth + 1,
+                lst,
                 variables,
                 localFunctions,
                 blocksIdGen,
@@ -72,7 +80,7 @@ public class ParserContext {
     ParserContext pushLexicalScope(Map<SymbolReference, VariableContext> vars) {
         return new ParserContext(
                 module,
-                frameDepth,
+                closureScopes,
                 new LexicalScope<>(variables, vars),
                 localFunctions,
                 blocksIdGen,
@@ -84,7 +92,7 @@ public class ParserContext {
     ParserContext pushLexicalFunctionScope(Map<SymbolReference, VariableContext> vars) {
         return new ParserContext(
                 module,
-                frameDepth,
+                closureScopes,
                 variables,
                 new LexicalScope<>(localFunctions, vars),
                 blocksIdGen,
@@ -97,7 +105,7 @@ public class ParserContext {
         var newBlocks = new LexicalScope<>(blocks, Map.of(blockName, blocksIdGen.next()));
         return new ParserContext(
                 module,
-                frameDepth,
+                closureScopes,
                 variables,
                 localFunctions,
                 blocksIdGen,
@@ -114,7 +122,7 @@ public class ParserContext {
         var newTagbodyTags = new LexicalScope<>(tagbodyTags, map);
         return new ParserContext(
                 module,
-                frameDepth,
+                closureScopes,
                 variables,
                 localFunctions,
                 blocksIdGen,
@@ -126,7 +134,7 @@ public class ParserContext {
     ParserContext pushFrameDescriptor() {
         return new ParserContext(
                 module,
-                frameDepth,
+                closureScopes,
                 variables,
                 localFunctions,
                 blocksIdGen,
@@ -135,11 +143,55 @@ public class ParserContext {
                 FrameDescriptor.newBuilder());
     }
 
+    int currentFrameDepth() {
+        if (closureScopes.isEmpty()) {
+            return 0;
+        }
+        return closureScopes.get(closureScopes.size() - 1).getFrameDepth();
+    }
+
+    boolean currentClosureIsCapturing() {
+        if (closureScopes.isEmpty()) {
+            return false;
+        }
+        return closureScopes.get(closureScopes.size() - 1).isCapturing();
+    }
+
+    void markCapturingUntil(int frameDepth) {
+        for (var c: closureScopes) {
+            if (c.frameDepth > frameDepth) {
+                c.markAsCapturing();
+            }
+        }
+    }
+
     static class VariableContext {
         String name;
         int frameDepth;
         int slot;
         SourceSection declarationLocation;
+    }
+
+    static class ClosureScope {
+        private final int frameDepth;
+        private boolean capturing;
+
+        public ClosureScope(int frameDepth) {
+            this.frameDepth = frameDepth;
+            capturing = false;
+        }
+
+        public int getFrameDepth() {
+            return frameDepth;
+        }
+
+        public boolean isCapturing() {
+            return capturing;
+        }
+
+        public void markAsCapturing() {
+            capturing = true;
+        }
     }
 
     /**
@@ -156,7 +208,7 @@ public class ParserContext {
             var scopevars = new ArrayList<LocalScopeVariable>();
             for (var key: lexicalScope.listLocalKeys()) {
                 var value = lexicalScope.get(key).get();
-                var scopevar = new LocalScopeVariable(value.name, frameDepth - value.frameDepth, value.slot);
+                var scopevar = new LocalScopeVariable(value.name, currentFrameDepth() - value.frameDepth, value.slot);
                 scopevars.add(scopevar);
             }
             if (!scopevars.isEmpty()) {

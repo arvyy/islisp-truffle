@@ -6,6 +6,8 @@ Afterwards the version will match truffle version followed by a date, eg. `24.0.
 
 == Unreleased
 
+* Optimize lambdas, do not materialize frame if it's not necessary.
+* Optimize calling conventions, specialize for LispFunction (instead of going through InteropLibrary).
 * Redesign module system.
 * Add feature to list scope content in interactive debugger.
 * Fix module lookup failure during interactive debugger repl state.
