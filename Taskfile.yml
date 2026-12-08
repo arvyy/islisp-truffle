@@ -36,3 +36,17 @@ tasks:
     desc: 'Lint java'
     cmds:
       - 'mvn checkstyle:check'
+
+  benchmark:run:
+    vars:
+      EXECUTION: 'bash launcher/islisp.sh  --islisp.IncludeDocumentation=false benchmarks/src/{{.BENCH}}/islisp.lisp'
+    cmds:
+      - 'hyperfine "{{.EXECUTION}}" --runs 2 -n islisp'
+
+  benchmark:run:*:
+    vars:
+      BENCH: '{{index .MATCH 0}}'
+    cmds:
+      - task: 'benchmark:run'
+        vars:
+          BENCH: '{{.BENCH}}'
