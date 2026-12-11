@@ -65,7 +65,6 @@ public class GenericFunctionDescriptor {
      * @param callTarget call target
      * @param node node to be used in error reporting
      */
-    @CompilerDirectives.TruffleBoundary
     public void addPrimaryMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
         primaryMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
         assumption.invalidate("New method added");
@@ -78,7 +77,6 @@ public class GenericFunctionDescriptor {
      * @param callTarget call target
      * @param node node to be used in error reporting
      */
-    @CompilerDirectives.TruffleBoundary
     public void addBeforeMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
         beforeMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
         assumption.invalidate("New method added");
@@ -91,7 +89,6 @@ public class GenericFunctionDescriptor {
      * @param callTarget call target
      * @param node node to be used in error reporting
      */
-    @CompilerDirectives.TruffleBoundary
     public void addAroundMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
         aroundMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
         assumption.invalidate("New method added");
@@ -104,7 +101,6 @@ public class GenericFunctionDescriptor {
      * @param callTarget call target
      * @param node node to be used in error reporting
      */
-    @CompilerDirectives.TruffleBoundary
     public void addAfterMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
         afterMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
         assumption.invalidate("New method added");
@@ -116,7 +112,6 @@ public class GenericFunctionDescriptor {
      * @param argTypes parameter types used for dispatch
      * @return applicable methods set, sorted in necessary specificity order
      */
-    @CompilerDirectives.TruffleBoundary
     public GenericMethodApplicableMethods getApplicableMethods(LispClass[] argTypes) {
         // after methods need to have reverse specificity
         var after = afterMethods.getApplicableMethods(argTypes);

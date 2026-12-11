@@ -2,9 +2,13 @@ package com.github.arvyy.islisp.runtime;
 
 import com.github.arvyy.islisp.parser.ParsingException;
 import com.oracle.truffle.api.CallTarget;
+import com.oracle.truffle.api.CompilerAsserts;
+import com.oracle.truffle.api.CompilerDirectives;
+import com.oracle.truffle.api.CompilerDirectives.CompilationFinal;
+import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
+import com.oracle.truffle.api.nodes.ExplodeLoop;
 import com.oracle.truffle.api.nodes.Node;
 
-import java.util.ArrayList;
 import java.util.Objects;
 
 /**
@@ -16,10 +20,17 @@ import java.util.Objects;
  */
 public class GenericDispatchTree {
 
+    @CompilationFinal
     private int size;
+
+    @CompilationFinal
     private CallTarget callTarget;
+
+    @CompilationFinal
     private LispClass clazz;
-    private ArrayList<GenericDispatchTree> children;
+
+    @CompilationFinal(dimensions = 1)
+    private GenericDispatchTree children[];
 
     /**
      * Create generic dispatch tree.
@@ -28,7 +39,7 @@ public class GenericDispatchTree {
         size = 0;
         callTarget = null;
         clazz = null;
-        children = new ArrayList<>(3);
+        children = new GenericDispatchTree[0];
     }
 
     /**
@@ -38,7 +49,9 @@ public class GenericDispatchTree {
      * @param pCallTarget implementation
      * @param node relevant node to signal error from
      */
+    @TruffleBoundary
     public void addMethod(ArraySlice<LispClass> argTypes, CallTarget pCallTarget, Node node) {
+        CompilerDirectives.transferToInterpreterAndInvalidate();
         Objects.requireNonNull(pCallTarget);
         size++;
         if (argTypes.size() == 0) {
@@ -49,41 +62,51 @@ public class GenericDispatchTree {
         } else {
             var index = -1;
             var nextArg = argTypes.get(0);
-            for (int i = 0; i < children.size(); i++) {
-                if (children.get(i).clazz == nextArg) {
+            for (int i = 0; i < children.length; i++) {
+                if (children[i].clazz == nextArg) {
                     index = i;
                     break;
                 }
             }
             if (index != -1) {
-                children.get(index).addMethod(argTypes.drop(1), pCallTarget, node);
+                children[index].addMethod(argTypes.drop(1), pCallTarget, node);
             } else {
                 var newNode = new GenericDispatchTree();
                 newNode.clazz = nextArg;
                 newNode.addMethod(argTypes.drop(1), pCallTarget, node);
-                insertNewDispatchTreeBranch(newNode);
+                int insertionIndex = findInsertionPoint(newNode.clazz);
+                var newChildren = new GenericDispatchTree[children.length + 1];
+                System.arraycopy(children, 0, newChildren, 0, insertionIndex);
+                System.arraycopy(children, insertionIndex, newChildren, insertionIndex + 1, children.length - insertionIndex);
+                newChildren[insertionIndex] = newNode;
+                children = newChildren;
             }
         }
     }
 
-    void insertNewDispatchTreeBranch(GenericDispatchTree branch) {
-        int index = children.size();
-        for (int i = 0; i < children.size(); i++) {
-            if (isSubclassOf(branch.clazz, children.get(i).clazz)) {
+    int findInsertionPoint(LispClass clazz) {
+        int index = children.length;
+        for (int i = 0; i < children.length; i++) {
+            if (isSubclassOf(clazz, children[i].clazz)) {
                 index = i;
                 break;
             }
         }
-        children.add(index, branch);
+        return index;
     }
 
+    @ExplodeLoop
     private boolean isSubclassOf(LispClass cls1, LispClass cls2) {
         Objects.requireNonNull(cls1);
         Objects.requireNonNull(cls2);
+        CompilerAsserts.partialEvaluationConstant(cls1);
+        CompilerAsserts.partialEvaluationConstant(cls1.getParents());
+        CompilerAsserts.partialEvaluationConstant(cls2);
         if (cls1 == cls2) {
             return true;
         }
-        for (var p: cls1.getParents()) {
+        for (var i = 0; i < cls1.getParents().length; i++) {
+            var p = cls1.getParents()[i];
             if (isSubclassOf(p, cls2)) {
                 return true;
             }
@@ -110,19 +133,21 @@ public class GenericDispatchTree {
         return new ArraySlice<>(result, 0, usedSize);
     }
 
+    @ExplodeLoop
     int collectApplicatableMethods(ArraySlice<LispClass> argTypes, CallTarget[] result, int resultIndex) {
         if (argTypes.size() == 0) {
             result[resultIndex] = Objects.requireNonNull(callTarget);
             return resultIndex + 1;
         }
         var nextArg = argTypes.get(0);
-        int[] index = new int[] {resultIndex};
-        children.forEach(child -> {
+        int index = resultIndex;
+        for (var i = 0; i < children.length; i++) {
+            var child = children[i];
             if (isSubclassOf(nextArg, child.clazz)) {
-                index[0] = child.collectApplicatableMethods(argTypes.drop(1), result, index[0]);
+                index = child.collectApplicatableMethods(argTypes.drop(1), result, index);
             }
-        });
-        return index[0];
+        }
+        return index;
     }
 
 }

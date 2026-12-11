@@ -1,6 +1,7 @@
 package com.github.arvyy.islisp.runtime;
 
 import com.github.arvyy.islisp.Utils;
+import com.oracle.truffle.api.CompilerDirectives.CompilationFinal;
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.interop.TruffleObject;
 import com.oracle.truffle.api.library.ExportLibrary;
@@ -25,6 +26,7 @@ import java.util.List;
 @ExportLibrary(InteropLibrary.class)
 public record StandardClass(
         String name,
+        @CompilationFinal(dimensions = 1)
         LispClass[] parents,
         StaticShape<DefaultStaticObjectFactory> shape,
         Slot[] slots,
@@ -48,8 +50,8 @@ public record StandardClass(
     ) { }
 
     @Override
-    public List<LispClass> getParents() {
-        return List.of(parents);
+    public LispClass[] getParents() {
+        return parents;
     }
 
     @Override

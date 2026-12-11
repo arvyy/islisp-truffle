@@ -43,14 +43,39 @@ public abstract class ISLISPFunctionDispatchNode extends Node {
         "f.callTarget() == callTarget",
         "closureInFirstArg == true"
     }, limit = "3")
-    Object doLispFunctionDirectCall(
+    Object doLispFunctionDirectCallWithClosure(
         LispFunction f,
         Object[] args,
         boolean closureInFirstArg,
         @Cached("f.callTarget()") CallTarget callTarget,
-        @Cached("create(callTarget)") DirectCallNode callNode
+        @Cached("createDirectCallNode(f)") DirectCallNode callNode
     ) {
         return callNode.call(args);
+    }
+
+    @Specialization(guards = {
+        "f.callTarget() == callTarget",
+        "closureInFirstArg == false"
+    }, limit = "3")
+    Object doLispFunctionDirectCallWithoutClosure(
+        LispFunction f,
+        Object[] args,
+        boolean closureInFirstArg,
+        @Cached("f.callTarget()") CallTarget callTarget,
+        @Cached("createDirectCallNode(f)") DirectCallNode callNode
+    ) {
+        var fullArgs = new Object[args.length + 1];
+        fullArgs[0] = f.closure();
+        System.arraycopy(args, 0, fullArgs, 1, args.length);
+        return callNode.call(fullArgs);
+    }
+
+    static DirectCallNode createDirectCallNode(LispFunction f) {
+        var n = DirectCallNode.create(f.callTarget());
+        if (f.inline()) {
+            n.forceInlining();
+        }
+        return n;
     }
 
     @Specialization(guards = {
