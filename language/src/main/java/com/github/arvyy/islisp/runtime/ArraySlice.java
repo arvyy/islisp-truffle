@@ -14,12 +14,6 @@ import java.util.function.Consumer;
  */
 public record ArraySlice<T>(T[] els, int start, int end) {
 
-    private final static ArraySlice EMPTY = new ArraySlice(null, 0, 0);
-
-    public static <T> ArraySlice<T> empty() {
-        return (ArraySlice<T>) EMPTY;
-    }
-
     /**
      * Create array slice from given array.
      *

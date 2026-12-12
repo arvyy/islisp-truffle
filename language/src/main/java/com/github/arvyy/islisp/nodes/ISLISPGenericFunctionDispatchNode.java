@@ -5,7 +5,6 @@ import com.github.arvyy.islisp.runtime.Closure;
 import com.github.arvyy.islisp.runtime.GenericMethodApplicableMethods;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.CallTarget;
-import com.oracle.truffle.api.CompilerAsserts;
 import com.oracle.truffle.api.dsl.Cached;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.nodes.ExplodeLoop;
@@ -27,9 +26,7 @@ public abstract class ISLISPGenericFunctionDispatchNode extends Node {
 
     @ExplodeLoop
     @Specialization(
-        // applicableMethods must come first, first arg must be compilation-constant
-        guards = { "applicableMethodsEqual(applicableMethods, applicableMethodsArg)" },
-        limit = "3"
+        guards = { "applicableMethodsEqual(applicableMethodsArg, applicableMethods)" }
     )
     Object doCached(
         GenericMethodApplicableMethods applicableMethodsArg,
@@ -54,9 +51,9 @@ public abstract class ISLISPGenericFunctionDispatchNode extends Node {
             }
             var newApplicableMethods = new GenericMethodApplicableMethods(
                 applicableMethods.primaryMethods().drop(1),
-                ArraySlice.empty(),
-                ArraySlice.empty(),
-                ArraySlice.empty()
+                new ArraySlice<>(new CallTarget[0]),
+                new ArraySlice<>(new CallTarget[0]),
+                new ArraySlice<>(new CallTarget[0])
             );
             var closure = new Closure(null, newApplicableMethods, args);
             var fun = new LispFunction(closure, applicableMethods.primaryMethods().get(0));
@@ -70,21 +67,17 @@ public abstract class ISLISPGenericFunctionDispatchNode extends Node {
     }
 
     boolean applicableMethodsEqual(GenericMethodApplicableMethods m1, GenericMethodApplicableMethods m2) {
-        if (m1 == m2) return true;
-        CompilerAsserts.partialEvaluationConstant(m1);
-        return arraySliceEqual(m1.primaryMethods().size(), m1.primaryMethods(), m2.primaryMethods())
-            && arraySliceEqual(m1.aroundMethods().size(), m1.aroundMethods(), m2.aroundMethods())
-            && arraySliceEqual(m1.beforeMethods().size(), m1.beforeMethods(), m2.beforeMethods())
-            && arraySliceEqual(m1.afterMethods().size(), m1.afterMethods(), m2.afterMethods());
+        return arraySliceEqual(m1.primaryMethods(), m2.primaryMethods())
+            && arraySliceEqual(m1.aroundMethods(), m2.aroundMethods())
+            && arraySliceEqual(m1.beforeMethods(), m2.beforeMethods())
+            && arraySliceEqual(m1.afterMethods(), m2.afterMethods());
     }
 
-    @ExplodeLoop
-    boolean arraySliceEqual(int size, ArraySlice s1, ArraySlice s2) {
-        CompilerAsserts.partialEvaluationConstant(size);
+    boolean arraySliceEqual(ArraySlice s1, ArraySlice s2) {
         if (s1.size() != s2.size()) {
             return false;
         }
-        for (var i = 0; i < size; i++) {
+        for (var i = 0; i < s1.size(); i++) {
             if (s1.get(i) != s2.get(i)) {
                 return false;
             }
@@ -115,9 +108,9 @@ public abstract class ISLISPGenericFunctionDispatchNode extends Node {
             }
             var newApplicableMethods = new GenericMethodApplicableMethods(
                 applicableMethods.primaryMethods().drop(1),
-                ArraySlice.empty(),
-                ArraySlice.empty(),
-                ArraySlice.empty()
+                new ArraySlice<>(new CallTarget[0]),
+                new ArraySlice<>(new CallTarget[0]),
+                new ArraySlice<>(new CallTarget[0])
             );
             var closure = new Closure(null, newApplicableMethods, args);
             var fun = new LispFunction(closure, applicableMethods.primaryMethods().get(0));

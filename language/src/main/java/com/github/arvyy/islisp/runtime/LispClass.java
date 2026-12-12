@@ -2,6 +2,8 @@ package com.github.arvyy.islisp.runtime;
 
 import com.oracle.truffle.api.source.SourceSection;
 
+import java.util.List;
+
 /**
  * An ISLISP class common interface -- classes are either builtin (primitive) or standard (created through defclass).
  */
@@ -11,7 +13,7 @@ public sealed interface LispClass permits StandardClass, BuiltinClass {
      *
      * @return list of superclasses
      */
-    LispClass[] getParents();
+    List<LispClass> getParents();
 
     /**
      *

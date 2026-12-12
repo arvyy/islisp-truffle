@@ -108,11 +108,6 @@ public abstract class ISLISPBuiltinFunctionRootNode extends RootNode {
         return minMask & maxMask;
     }
 
-    @Override
-    public boolean isCloningAllowed() {
-        return true;
-    }
-
     /**
     * Create LispFunction runtime object from this node's call target.
     * @return lisp function
