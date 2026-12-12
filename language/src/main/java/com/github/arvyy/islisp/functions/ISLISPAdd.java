@@ -33,11 +33,6 @@ public abstract class ISLISPAdd extends ISLISPBuiltinFunctionRootNode {
     }
 
     @Override
-    public String getName() {
-        return "+";
-    }
-
-    @Override
     @CompilerDirectives.TruffleBoundary
     public SourceSection getSourceSection() {
         return Source.newBuilder("islisp", "", ISLISPAdd.class.getSimpleName())

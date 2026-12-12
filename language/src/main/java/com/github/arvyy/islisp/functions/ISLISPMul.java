@@ -2,11 +2,13 @@ package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
+import com.github.arvyy.islisp.nodes.ISLISPTypesGen;
 import com.github.arvyy.islisp.runtime.LispBigInteger;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Fallback;
+import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
@@ -16,6 +18,7 @@ import com.oracle.truffle.api.nodes.ExplodeLoop;
  * Implements numeric multiplication function `*`.
  */
 @TypeSystemReference(ISLISPTypes.class)
+@ReportPolymorphism
 public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPMul(TruffleLanguage<?> language) {
@@ -34,9 +37,13 @@ public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
         return product;
     }
 
-    @Specialization(rewriteOn = ArithmeticException.class)
-    int doInts(int a, int b) {
-        return Math.multiplyExact(a, b);
+    @Specialization
+    Object doInts(int a, int b) {
+        try {
+            return Math.multiplyExact(a, b);
+        } catch(ArithmeticException ignored) {
+            return doBigInts(ISLISPTypesGen.asImplicitLispBigInteger(a), ISLISPTypesGen.asImplicitLispBigInteger(b));
+        }
     }
 
     @Specialization
