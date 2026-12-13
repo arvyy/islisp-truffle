@@ -110,7 +110,7 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
             limit = "10",
             guards = {
                 "classesEqual(lastClasses, classes)",
-                "isSinglePrimaryNoNextMethod(applicableMethods)"
+                "isOnlyPrimaryNoNextMethod(applicableMethods)"
             },
             assumptions = "genericFunctionDidntChange")
     Object doCachedSinglePrimaryMethod(
@@ -125,8 +125,8 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
     }
 
     @Idempotent
-    boolean isSinglePrimaryNoNextMethod(GenericMethodApplicableMethods applicableMethods) {
-        return applicableMethods.primaryMethods().size() == 1
+    boolean isOnlyPrimaryNoNextMethod(GenericMethodApplicableMethods applicableMethods) {
+        return applicableMethods.primaryMethods().size() > 0
             && !applicableMethods.primaryMethods().get(0).usesNextMethod()
             && applicableMethods.beforeMethods().size() == 0
             && applicableMethods.afterMethods().size() == 0
@@ -166,7 +166,7 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
         @Cached IndirectCallNode indirectCallNode
     ) {
         var applicableMethods = getApplicableMethods(classes);
-        if (isSinglePrimaryNoNextMethod(applicableMethods)) {
+        if (isOnlyPrimaryNoNextMethod(applicableMethods)) {
             var target = applicableMethods.primaryMethods().get(0).callTarget();
             return indirectCallNode.call(target, arguments);
         }
