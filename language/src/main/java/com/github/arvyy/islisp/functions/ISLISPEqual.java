@@ -136,7 +136,6 @@ public abstract class ISLISPEqual extends ISLISPBuiltinFunctionRootNode {
         return o1 == o2 ? ctx.getT() : ctx.getNil();
     }
 
-    @CompilerDirectives.TruffleBoundary
     DirectCallNode getEqCallNode() {
         if (eqCallNode == null) {
             CompilerDirectives.transferToInterpreterAndInvalidate();

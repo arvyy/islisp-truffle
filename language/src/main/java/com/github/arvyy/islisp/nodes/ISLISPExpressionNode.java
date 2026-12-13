@@ -21,7 +21,6 @@ import com.oracle.truffle.api.source.SourceSection;
  */
 @TypeSystemReference(ISLISPTypes.class)
 @GenerateWrapper
-@ReportPolymorphism
 @ExportLibrary(value = NodeLibrary.class)
 public abstract class ISLISPExpressionNode extends Node implements InstrumentableNode {
 

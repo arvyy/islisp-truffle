@@ -7,6 +7,7 @@ import com.github.arvyy.islisp.runtime.Closure;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.Pair;
 import com.oracle.truffle.api.CompilerDirectives;
+import com.oracle.truffle.api.CompilerDirectives.CompilationFinal;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.instrumentation.GenerateWrapper;
@@ -26,10 +27,10 @@ public class ISLISPUserDefinedFunctionNode extends ISLISPExpressionNode {
     @Child
     private ISLISPExpressionNode body;
 
-    @Child
+    @CompilationFinal
     private ISLISPCallNextMethod callNextMethod;
 
-    @Child
+    @CompilationFinal
     private ISLISPHasNextMethod hasNextMethod;
 
     @Child

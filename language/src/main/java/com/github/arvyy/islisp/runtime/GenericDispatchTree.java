@@ -97,13 +97,9 @@ public class GenericDispatchTree {
         return index;
     }
 
-    @ExplodeLoop
     private boolean isSubclassOf(LispClass cls1, LispClass cls2) {
         Objects.requireNonNull(cls1);
         Objects.requireNonNull(cls2);
-        CompilerAsserts.partialEvaluationConstant(cls1);
-        CompilerAsserts.partialEvaluationConstant(cls1.getParents());
-        CompilerAsserts.partialEvaluationConstant(cls2);
         if (cls1 == cls2) {
             return true;
         }
@@ -135,7 +131,7 @@ public class GenericDispatchTree {
         return new ArraySlice<>(result, 0, usedSize);
     }
 
-    @ExplodeLoop
+    //@ExplodeLoop
     int collectApplicatableMethods(ArraySlice<LispClass> argTypes, ApplicableMethod[] result, int resultIndex) {
         if (argTypes.size() == 0) {
             result[resultIndex] = method;

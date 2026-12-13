@@ -66,6 +66,8 @@
   1)
 
 ;; division / reciprocal
+(test-equal (div 5 2) 2)
+(test-equal (mod 5 2) 1)
 (test-equal (reciprocal 2) 0.5)
 (test-equal (quotient 10 5) 2)
 (test-equal (quotient 1 2) 0.5)

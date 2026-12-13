@@ -26,7 +26,6 @@ import com.oracle.truffle.api.source.SourceSection;
  * Helper node that acts as an entry point when invoking a generic function. Collects applicable
  * methods before initiating dispatch chain.
  */
-@ReportPolymorphism
 public abstract class ISLISPDefGenericExecutionNode extends RootNode {
 
     private final Symbol module;
@@ -37,14 +36,11 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
     @CompilerDirectives.CompilationFinal
     GenericFunctionDescriptor genericFunctionDescriptor;
 
-    @CompilerDirectives.CompilationFinal
-    ISLISPClassOf classOf;
-
     @Child
     ISLISPErrorSignalerNode errorSignalerNode;
 
-    @Children 
-    DirectCallNode classOfCalls[] = {};
+    @Child
+    DirectCallNode classOfCall;
 
     /**
      * Create defgeneric execution node.
@@ -67,7 +63,8 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
         this.name = name;
         this.setf = setf;
         this.sourceSection = sourceSection;
-        this.classOf = ISLISPClassOfNodeGen.create(language);
+        var classOf = ISLISPClassOfNodeGen.create(language);
+        classOfCall = DirectCallNode.create(classOf.getCallTarget());
         errorSignalerNode = new ISLISPErrorSignalerNode(this);
     }
 
@@ -78,14 +75,6 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
             CompilerDirectives.transferToInterpreterAndInvalidate();
             genericFunctionDescriptor = ISLISPContext.get(this).getModule(module)
                 .lookupGenericFunctionDispatchTree(name, setf);
-            
-            classOfCalls = new DirectCallNode[genericFunctionDescriptor.getRequiredArgCount()];
-            for (var i = 0; i < classOfCalls.length; i++) {
-                var n = DirectCallNode.create(classOf.getCallTarget());
-                n.cloneCallTarget();
-                classOfCalls[i] = n;
-                insert(n);
-            }
         }
         var argCount = frame.getArguments().length - 1;
         if (argCount < genericFunctionDescriptor.getRequiredArgCount()
@@ -99,7 +88,7 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
         var argumentTypes = new LispClass[genericFunctionDescriptor.getRequiredArgCount()];
         for (int i = 1; i <= genericFunctionDescriptor.getRequiredArgCount(); i++) {
             var value = frame.getArguments()[i];
-            argumentTypes[i - 1] = (LispClass) classOfCalls[i - 1].call(null, value);
+            argumentTypes[i - 1] = (LispClass) classOfCall.call(null, value);
         }
         return executeGeneric(argumentTypes, frame.getArguments());
     }
@@ -107,7 +96,7 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
     abstract Object executeGeneric(LispClass[] classes, Object[] arguments);
 
     @Specialization(
-            limit = "10",
+            limit = "3",
             guards = {
                 "classesEqual(lastClasses, classes)",
                 "isOnlyPrimaryNoNextMethod(applicableMethods)"
@@ -139,7 +128,7 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
     }
 
     @Specialization(
-            limit = "10",
+            limit = "3",
             guards = "classesEqual(lastClasses, classes)",
             assumptions = "genericFunctionDidntChange")
     Object doCached(
@@ -159,6 +148,7 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
     }
 
     @Specialization
+    @ReportPolymorphism.Megamorphic
     Object doUncached(
         LispClass[] classes,
         Object[] arguments,

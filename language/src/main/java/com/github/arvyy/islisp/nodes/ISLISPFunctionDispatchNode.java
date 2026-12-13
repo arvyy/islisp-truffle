@@ -1,8 +1,10 @@
 package com.github.arvyy.islisp.nodes;
 
 import com.github.arvyy.islisp.ISLISPContext;
+import com.github.arvyy.islisp.functions.ISLISPBuiltinFunctionRootNode;
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.CallTarget;
+import com.oracle.truffle.api.RootCallTarget;
 import com.oracle.truffle.api.dsl.Cached;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.interop.ArityException;
@@ -74,6 +76,18 @@ public abstract class ISLISPFunctionDispatchNode extends Node {
         var n = DirectCallNode.create(f.callTarget());
         if (f.inline()) {
             n.forceInlining();
+        }
+        boolean shouldClone = false;
+        if (f.callTarget() instanceof RootCallTarget root && root.getRootNode() instanceof ISLISPBuiltinFunctionRootNode r) {
+            if (r.forceClone()) {
+                shouldClone = true;
+            }
+        }
+        if (f.isGeneric()) {
+            shouldClone = true;
+        }
+        if (shouldClone) {
+            n.cloneCallTarget();
         }
         return n;
     }

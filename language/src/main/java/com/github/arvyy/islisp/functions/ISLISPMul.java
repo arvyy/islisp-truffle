@@ -17,8 +17,8 @@ import com.oracle.truffle.api.nodes.ExplodeLoop;
 /**
  * Implements numeric multiplication function `*`.
  */
+// TODO rewrite to be like `+`?
 @TypeSystemReference(ISLISPTypes.class)
-@ReportPolymorphism
 public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPMul(TruffleLanguage<?> language) {
@@ -28,7 +28,6 @@ public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
     abstract Object executeGeneric(Object a, Object b);
 
     @Override
-    @ExplodeLoop
     public final Object executeImpl(VirtualFrame frame) {
         Object product = 1;
         for (int i = 1; i < frame.getArguments().length; i++) {
@@ -37,13 +36,9 @@ public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
         return product;
     }
 
-    @Specialization
+    @Specialization(rewriteOn = ArithmeticException.class)
     Object doInts(int a, int b) {
-        try {
-            return Math.multiplyExact(a, b);
-        } catch(ArithmeticException ignored) {
-            return doBigInts(ISLISPTypesGen.asImplicitLispBigInteger(a), ISLISPTypesGen.asImplicitLispBigInteger(b));
-        }
+        return Math.multiplyExact(a, b);
     }
 
     @Specialization
@@ -62,6 +57,11 @@ public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
         var ctx = ISLISPContext.get(this);
         var numberClass = ctx.getRootModule().lookupClass(ctx.namedSymbol("<number>"));
         return errorSignalerNode.signalWrongType(b, numberClass);
+    }
+
+    @Override
+    public boolean isCloningAllowed() {
+        return true;
     }
 
     /**

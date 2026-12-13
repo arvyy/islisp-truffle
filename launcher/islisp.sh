@@ -7,8 +7,10 @@ else
     DEBUG_PARAM=""
 fi
 if [[ "$TRUFFLE_DEBUG" == "true" ]]; then
-    TRUFFLE_PARAMS="--experimental-options --engine.TraceCompilation=true --compiler.TracePerformanceWarnings=all --engine.TraceNodeExpansion=truffleTier"
+    #TRUFFLE_PARAMS="--experimental-options --engine.TraceCompilation=true --compiler.TracePerformanceWarnings=all --engine.CompilationFailureAction=Print"
+    #TRUFFLE_PARAMS="--experimental-options --engine.TraceCompilation=true --compiler.TracePerformanceWarnings=all --engine.TraceNodeExpansion=truffleTier --engine.TraceInlining"
+    TRUFFLE_PARAMS="--experimental-options --engine.TraceCompilation=true --compiler.TracePerformanceWarnings=all --engine.CompilationFailureAction=Print --engine.CompilationStatisticDetails"
 else
     TRUFFLE_PARAMS=""
 fi
-java ${DEBUG_PARAM} -p "$DIR/target/deps:$DIR/target/launcher-0.0.1-local.jar" -m com.github.arvyy.islisp.launcher/com.github.arvyy.islisp.launcher.Main ${TRUFFLE_PARAMS} "$@"
+java -ea ${DEBUG_PARAM} -p "$DIR/target/deps:$DIR/target/launcher-0.0.1-local.jar" -m com.github.arvyy.islisp.launcher/com.github.arvyy.islisp.launcher.Main ${TRUFFLE_PARAMS} "$@"

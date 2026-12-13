@@ -310,7 +310,6 @@ public class ISLISPErrorSignalerNode extends Node {
         return getSignalCallNode().call(null, condition, ctx.getT());
     }
 
-    @CompilerDirectives.TruffleBoundary
     DirectCallNode getSignalCallNode() {
         if (signalCallNode == null) {
             CompilerDirectives.transferToInterpreterAndInvalidate();
@@ -323,7 +322,6 @@ public class ISLISPErrorSignalerNode extends Node {
         return signalCallNode;
     }
 
-    @CompilerDirectives.TruffleBoundary
     DirectCallNode getCreateCallNode() {
         if (createCallNode == null) {
             CompilerDirectives.transferToInterpreterAndInvalidate();
@@ -407,7 +405,6 @@ public class ISLISPErrorSignalerNode extends Node {
      * @param interopException exception
      * @return undefined object, value of which shouldn't be relied upon.
      */
-    @CompilerDirectives.TruffleBoundary
     public Object signalTruffleInteropError(InteropException interopException) {
         var ctx = ISLISPContext.get(this);
         var condition = getCreateCallNode().call(
@@ -425,7 +422,6 @@ public class ISLISPErrorSignalerNode extends Node {
      * @param exception IOException exception
      * @return undefined object, value of which shouldn't be relied upon.
      */
-    @CompilerDirectives.TruffleBoundary
     public Object signalIOError(IOException exception) {
         var ctx = ISLISPContext.get(this);
         var condition = getCreateCallNode().call(

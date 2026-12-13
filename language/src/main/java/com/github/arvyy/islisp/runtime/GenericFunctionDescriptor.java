@@ -3,6 +3,7 @@ package com.github.arvyy.islisp.runtime;
 import com.oracle.truffle.api.Assumption;
 import com.oracle.truffle.api.CallTarget;
 import com.oracle.truffle.api.CompilerDirectives;
+import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
 import com.oracle.truffle.api.nodes.Node;
 import com.oracle.truffle.api.utilities.CyclicAssumption;
 
@@ -112,6 +113,7 @@ public class GenericFunctionDescriptor {
      * @param argTypes parameter types used for dispatch
      * @return applicable methods set, sorted in necessary specificity order
      */
+    //@TruffleBoundary // TODO figure if can be removed
     public GenericMethodApplicableMethods getApplicableMethods(LispClass[] argTypes) {
         // after methods need to have reverse specificity
         var after = afterMethods.getApplicableMethods(argTypes);

@@ -18,7 +18,6 @@ import com.oracle.truffle.api.nodes.ExplodeLoop;
  * Implements base `initialize-object` method for any standard-class object.
  * Assigns uninitialized fields initform or supplied initarg values.
  */
-@ReportPolymorphism
 public abstract class ISLISPInitializeObject extends ISLISPBuiltinFunctionRootNode {
 
     ISLISPInitializeObject(TruffleLanguage<?> language) {
@@ -97,6 +96,7 @@ public abstract class ISLISPInitializeObject extends ISLISPBuiltinFunctionRootNo
     }
 
     @Specialization
+    @ReportPolymorphism.Megamorphic
     Object doFallback(VirtualFrame frame) {
         var obj = (StandardClassObject) frame.getArguments()[1];
         var clazz = obj.clazz();

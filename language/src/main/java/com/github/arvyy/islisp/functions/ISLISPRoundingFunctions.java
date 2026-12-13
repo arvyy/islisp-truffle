@@ -18,7 +18,6 @@ import java.math.BigDecimal;
  * Implements various single-argument rounding functions.
  */
 @TypeSystemReference(ISLISPTypes.class)
-@ReportPolymorphism
 public abstract class ISLISPRoundingFunctions extends ISLISPBuiltinFunctionRootNode {
 
     private final RoundingFunction impl;

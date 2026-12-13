@@ -33,8 +33,10 @@ public class ISLISPCallNextMethod extends ISLISPBuiltinFunctionRootNode {
         return dispatchNode.executeDispatch(applicables, closure.args());
     }
 
+    /*
     @Override
     public boolean isCloningAllowed() {
         return true;
     }
+    */
 }

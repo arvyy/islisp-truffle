@@ -2,9 +2,13 @@ package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.Utils;
+import com.github.arvyy.islisp.exceptions.ISLISPError;
+import com.github.arvyy.islisp.functions.ISLISPEltNodeGen.IntegerReaderNodeGen;
+import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.runtime.*;
 import com.oracle.truffle.api.CompilerDirectives;
+import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.Specialization;
@@ -13,6 +17,7 @@ import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.interop.InteropException;
 import com.oracle.truffle.api.interop.InteropLibrary;
 import com.oracle.truffle.api.library.CachedLibrary;
+import com.oracle.truffle.api.nodes.Node;
 import com.oracle.truffle.api.source.Source;
 import com.oracle.truffle.api.source.SourceSection;
 
@@ -22,11 +27,15 @@ import com.oracle.truffle.api.source.SourceSection;
 @TypeSystemReference(ISLISPTypes.class)
 public abstract class ISLISPElt extends ISLISPBuiltinFunctionRootNode {
 
+    @Child
+    IntegerReaderNode integerReader;
+
     @CompilerDirectives.CompilationFinal
     LispClass cList, cInteger;
 
     ISLISPElt(TruffleLanguage<?> language) {
         super("elt", arg(2), language);
+        integerReader = IntegerReaderNodeGen.create();
     }
 
     @Override
@@ -58,10 +67,12 @@ public abstract class ISLISPElt extends ISLISPBuiltinFunctionRootNode {
 
     @Override
     public final Object executeImpl(VirtualFrame frame) {
-        return executeGeneric(frame.getArguments()[1], frame.getArguments()[2]);
+        var seq = frame.getArguments()[1];
+        var index = integerReader.execute(frame.getArguments()[2]);
+        return executeGeneric(seq, index);
     }
 
-    abstract Object executeGeneric(Object seq, Object index);
+    abstract Object executeGeneric(Object seq, int index);
 
     @Specialization
     Object doList(Pair p, int index) {
@@ -142,18 +153,11 @@ public abstract class ISLISPElt extends ISLISPBuiltinFunctionRootNode {
         }
     }
 
-    @Specialization
-    Object fallback(Object seq, LispBigInteger index) {
+    @Fallback
+    Object fallback(Object seq, int index) {
         return errorSignalerNode.signalWrongType(
             seq,
             cList());
-    }
-
-    @Fallback
-    Object fallback(Object seq, Object index) {
-        return errorSignalerNode.signalWrongType(
-            index,
-            cInteger());
     }
 
     /**
@@ -168,6 +172,47 @@ public abstract class ISLISPElt extends ISLISPBuiltinFunctionRootNode {
             callTarget,
             false,
             true);
+    }
+
+    @TypeSystemReference(ISLISPTypes.class)
+    static abstract class IntegerReaderNode extends Node {
+
+        @CompilerDirectives.CompilationFinal
+        LispClass cList, cInteger;
+
+        LispClass cInteger() {
+            if (cInteger == null) {
+                CompilerDirectives.transferToInterpreterAndInvalidate();
+                var ctx = ISLISPContext.get(this);
+                cInteger = ctx.getModule(ctx.namedSymbol("ROOT")).lookupClass(ctx.namedSymbol("<integer>"));
+            }
+            return cInteger;
+        }
+
+        @Child
+        ISLISPErrorSignalerNode errorSignaller;
+
+        abstract int execute(Object o);
+
+        @Specialization
+        int doInt(int i) {
+            return i;
+        }
+
+        @Specialization
+        @TruffleBoundary
+        int doBigInt(LispBigInteger i) {
+            return i.data().intValueExact();
+        }
+
+        @Fallback
+        int fallback(Object o) {
+            errorSignaller.signalWrongType(
+                o,
+                cInteger());
+            throw new ISLISPError("shouldn't reach here", this);
+        }
+
     }
 
 }

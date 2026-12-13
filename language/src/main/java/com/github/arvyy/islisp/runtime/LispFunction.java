@@ -159,15 +159,18 @@ public record LispFunction(
     }
 
     @ExportMessage
-    @ReportPolymorphism
     abstract static class Execute {
-        @ExplodeLoop
-        @Specialization(guards = "function.callTarget() == prevCallTarget")
+
+        @Specialization(
+            limit = "3",
+            guards = "function.callTarget() == prevCallTarget"
+        )
         static Object doDirect(
             LispFunction function,
             Object[] args,
             @Cached("function.callTarget()") CallTarget prevCallTarget,
-            @Cached("createDirectCallNode(function)") DirectCallNode callNode) {
+            @Cached("createDirectCallNode(function)") DirectCallNode callNode
+        ) {
             var realArgs = new Object[args.length + 1];
             realArgs[0] = function.closure();
             System.arraycopy(args, 0, realArgs, 1, args.length);
@@ -187,12 +190,13 @@ public record LispFunction(
             return node;
         }
 
-        @ExplodeLoop
         @Specialization(replaces = "doDirect")
+        @ReportPolymorphism.Megamorphic
         static Object doIndirect(
             LispFunction function,
             Object[] args,
-            @Cached IndirectCallNode callNode) {
+            @Cached IndirectCallNode callNode
+        ) {
             var realArgs = new Object[args.length + 1];
             realArgs[0] = function.closure();
             System.arraycopy(args, 0, realArgs, 1, args.length);

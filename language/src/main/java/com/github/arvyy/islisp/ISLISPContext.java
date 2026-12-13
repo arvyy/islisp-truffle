@@ -226,7 +226,7 @@ public class ISLISPContext {
     void initGlobalFunctions() {
         // standard
         initGlobalFunction("+", ISLISPAddNodeGen.create(language).makeLispFunction());
-        initGlobalFunction("-", ISLISPSubtract::makeLispFunction);
+        initGlobalFunction("-", ISLISPSubtractNodeGen.create(language).makeLispFunction());
         initGlobalFunction("*", ISLISPMul::makeLispFunction);
         initGlobalFunction("=", ISLISPNumericEqual::makeLispFunction);
         initGlobalFunction(">", ISLISPNumericGt::makeLispFunction);

@@ -6,6 +6,8 @@ Afterwards the version will match truffle version followed by a date, eg. `24.0.
 
 == Unreleased
 
+* Fix `elt` failing to work with big ints.
+* Fix arithmetic functions getting stuck in deoptimization loop with big ints.
 * Fix missing `mod`, `div` functions.
 * Fix `for` using shared state across different frames for same ast node.
 * Optimize lambdas, do not materialize frame if it's not necessary.
