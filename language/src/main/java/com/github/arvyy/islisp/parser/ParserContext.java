@@ -166,10 +166,20 @@ public class ParserContext {
     }
 
     static class VariableContext {
+        private boolean referenced = false;
+
         String name;
         int frameDepth;
         int slot;
         SourceSection declarationLocation;
+
+        public void markReferenced() {
+            referenced = true;
+        }
+
+        public boolean isReferenced() {
+            return referenced;
+        }
     }
 
     static class ClosureScope {

@@ -29,6 +29,7 @@ public class ISLISPDefMethodNode extends ISLISPExpressionNode {
 
     private final Symbol[] argsClassNames;
 
+    private final boolean usesNextMethod;
     private final boolean hasRest;
     private final boolean setf;
 
@@ -53,6 +54,7 @@ public class ISLISPDefMethodNode extends ISLISPExpressionNode {
             boolean setf,
             Symbol[] argsClassNames,
             boolean hasRest,
+            boolean usesNextMethod,
             RootNode functionNode,
             SourceSection sourceSection
     ) {
@@ -62,6 +64,7 @@ public class ISLISPDefMethodNode extends ISLISPExpressionNode {
         this.name = name;
         this.argsClassNames = argsClassNames;
         this.hasRest = hasRest;
+        this.usesNextMethod = usesNextMethod;
         this.functionNode = functionNode;
         this.setf = setf;
     }
@@ -84,10 +87,10 @@ public class ISLISPDefMethodNode extends ISLISPExpressionNode {
         }
         var callTarget = functionNode.getCallTarget();
         switch (methodQualifier) {
-            case none -> genericFunctionDescriptor.addPrimaryMethod(classes, callTarget, this);
-            case before -> genericFunctionDescriptor.addBeforeMethod(classes, callTarget, this);
-            case around -> genericFunctionDescriptor.addAroundMethod(classes, callTarget, this);
-            case after -> genericFunctionDescriptor.addAfterMethod(classes, callTarget, this);
+            case none -> genericFunctionDescriptor.addPrimaryMethod(classes, callTarget, usesNextMethod, this);
+            case before -> genericFunctionDescriptor.addBeforeMethod(classes, callTarget, usesNextMethod, this);
+            case around -> genericFunctionDescriptor.addAroundMethod(classes, callTarget, usesNextMethod, this);
+            case after -> genericFunctionDescriptor.addAfterMethod(classes, callTarget, usesNextMethod, this);
             default -> { }
         }
         return name;

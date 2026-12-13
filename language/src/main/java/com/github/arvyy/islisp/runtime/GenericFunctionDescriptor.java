@@ -65,8 +65,8 @@ public class GenericFunctionDescriptor {
      * @param callTarget call target
      * @param node node to be used in error reporting
      */
-    public void addPrimaryMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
-        primaryMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
+    public void addPrimaryMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
+        primaryMethods.addMethod(new ArraySlice<>(argTypes), callTarget, usesNextMethod, node);
         assumption.invalidate("New method added");
     }
 
@@ -77,8 +77,8 @@ public class GenericFunctionDescriptor {
      * @param callTarget call target
      * @param node node to be used in error reporting
      */
-    public void addBeforeMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
-        beforeMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
+    public void addBeforeMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
+        beforeMethods.addMethod(new ArraySlice<>(argTypes), callTarget, usesNextMethod, node);
         assumption.invalidate("New method added");
     }
 
@@ -89,8 +89,8 @@ public class GenericFunctionDescriptor {
      * @param callTarget call target
      * @param node node to be used in error reporting
      */
-    public void addAroundMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
-        aroundMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
+    public void addAroundMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
+        aroundMethods.addMethod(new ArraySlice<>(argTypes), callTarget, usesNextMethod, node);
         assumption.invalidate("New method added");
     }
 
@@ -101,8 +101,8 @@ public class GenericFunctionDescriptor {
      * @param callTarget call target
      * @param node node to be used in error reporting
      */
-    public void addAfterMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
-        afterMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
+    public void addAfterMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
+        afterMethods.addMethod(new ArraySlice<>(argTypes), callTarget, usesNextMethod, node);
         assumption.invalidate("New method added");
     }
 

@@ -20,11 +20,13 @@ import java.util.Objects;
  */
 public class GenericDispatchTree {
 
+    public static record ApplicableMethod(CallTarget callTarget, boolean usesNextMethod) {}
+
     @CompilationFinal
     private int size;
 
     @CompilationFinal
-    private CallTarget callTarget;
+    private ApplicableMethod method;
 
     @CompilationFinal
     private LispClass clazz;
@@ -37,7 +39,7 @@ public class GenericDispatchTree {
      */
     public GenericDispatchTree() {
         size = 0;
-        callTarget = null;
+        method = null;
         clazz = null;
         children = new GenericDispatchTree[0];
     }
@@ -50,15 +52,15 @@ public class GenericDispatchTree {
      * @param node relevant node to signal error from
      */
     @TruffleBoundary
-    public void addMethod(ArraySlice<LispClass> argTypes, CallTarget pCallTarget, Node node) {
+    public void addMethod(ArraySlice<LispClass> argTypes, CallTarget pCallTarget, boolean pUsesNextMethod, Node node) {
         CompilerDirectives.transferToInterpreterAndInvalidate();
         Objects.requireNonNull(pCallTarget);
         size++;
         if (argTypes.size() == 0) {
-            if (this.callTarget != null) {
+            if (method != null) {
                 throw new ParsingException(node.getSourceSection(), "Duplicate generic implementation");
             }
-            this.callTarget = pCallTarget;
+            method = new ApplicableMethod(pCallTarget, pUsesNextMethod);
         } else {
             var index = -1;
             var nextArg = argTypes.get(0);
@@ -69,11 +71,11 @@ public class GenericDispatchTree {
                 }
             }
             if (index != -1) {
-                children[index].addMethod(argTypes.drop(1), pCallTarget, node);
+                children[index].addMethod(argTypes.drop(1), pCallTarget, pUsesNextMethod, node);
             } else {
                 var newNode = new GenericDispatchTree();
                 newNode.clazz = nextArg;
-                newNode.addMethod(argTypes.drop(1), pCallTarget, node);
+                newNode.addMethod(argTypes.drop(1), pCallTarget, pUsesNextMethod, node);
                 int insertionIndex = findInsertionPoint(newNode.clazz);
                 var newChildren = new GenericDispatchTree[children.length + 1];
                 System.arraycopy(children, 0, newChildren, 0, insertionIndex);
@@ -127,16 +129,16 @@ public class GenericDispatchTree {
      * @param argTypes types for which found methods must be compatible with
      * @return array of applicable call targets
      */
-    public ArraySlice<CallTarget> getApplicableMethods(LispClass[] argTypes) {
-        var result = new CallTarget[size];
+    public ArraySlice<ApplicableMethod> getApplicableMethods(LispClass[] argTypes) {
+        var result = new ApplicableMethod[size];
         var usedSize = collectApplicatableMethods(new ArraySlice<>(argTypes), result, 0);
         return new ArraySlice<>(result, 0, usedSize);
     }
 
     @ExplodeLoop
-    int collectApplicatableMethods(ArraySlice<LispClass> argTypes, CallTarget[] result, int resultIndex) {
+    int collectApplicatableMethods(ArraySlice<LispClass> argTypes, ApplicableMethod[] result, int resultIndex) {
         if (argTypes.size() == 0) {
-            result[resultIndex] = Objects.requireNonNull(callTarget);
+            result[resultIndex] = method;
             return resultIndex + 1;
         }
         var nextArg = argTypes.get(0);

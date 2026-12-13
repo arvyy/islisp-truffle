@@ -78,6 +78,7 @@ public class ISLISPDefClassNode extends ISLISPExpressionNode {
                         false,
                         new Symbol[]{name},
                         false,
+                        false,
                         ISLISPClassSlotReaderNodeGen.create(slot.getName(), language),
                         getSourceSection()));
             }
@@ -89,6 +90,7 @@ public class ISLISPDefClassNode extends ISLISPExpressionNode {
                         writer,
                         false,
                         new Symbol[]{ISLISPContext.get(this).namedSymbol("<object>"), name},
+                        false,
                         false,
                         ISLISPClassSlotWriterNodeGen.create(slot.getName(), language),
                         getSourceSection()));
@@ -102,6 +104,7 @@ public class ISLISPDefClassNode extends ISLISPExpressionNode {
                     false,
                     new Symbol[]{name},
                     false,
+                    false,
                     ISLISPClassSlotReaderNodeGen.create(slot.getName(), language),
                     getSourceSection()));
                 exprs.add(new ISLISPDefGenericNode(module, accessor, true, 2, false, null));
@@ -111,6 +114,7 @@ public class ISLISPDefClassNode extends ISLISPExpressionNode {
                     accessor,
                     true,
                     new Symbol[]{ISLISPContext.get(this).namedSymbol("<object>"), name},
+                    false,
                     false,
                     ISLISPClassSlotWriterNodeGen.create(slot.getName(), language),
                     getSourceSection()));
@@ -123,6 +127,7 @@ public class ISLISPDefClassNode extends ISLISPExpressionNode {
                     boundp,
                     false,
                     new Symbol[]{name},
+                    false,
                     false,
                     ISLISPClassSlotBoundpNodeGen.create(slot.getName(), language),
                     getSourceSection()));

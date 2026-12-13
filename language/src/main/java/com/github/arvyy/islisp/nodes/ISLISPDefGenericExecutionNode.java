@@ -12,11 +12,13 @@ import com.oracle.truffle.api.CompilerAsserts;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Cached;
+import com.oracle.truffle.api.dsl.Idempotent;
 import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.DirectCallNode;
 import com.oracle.truffle.api.nodes.ExplodeLoop;
+import com.oracle.truffle.api.nodes.IndirectCallNode;
 import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.source.SourceSection;
 
@@ -99,12 +101,42 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
             var value = frame.getArguments()[i];
             argumentTypes[i - 1] = (LispClass) classOfCalls[i - 1].call(null, value);
         }
-        var arguments = new Object[frame.getArguments().length - 1];
-        System.arraycopy(frame.getArguments(), 1, arguments, 0, arguments.length);
-        return executeGeneric(argumentTypes, arguments);
+        return executeGeneric(argumentTypes, frame.getArguments());
     }
 
     abstract Object executeGeneric(LispClass[] classes, Object[] arguments);
+
+    @Specialization(
+            limit = "10",
+            guards = {
+                "classesEqual(lastClasses, classes)",
+                "isSinglePrimaryNoNextMethod(applicableMethods)"
+            },
+            assumptions = "genericFunctionDidntChange")
+    Object doCachedSinglePrimaryMethod(
+        LispClass[] classes,
+        Object[] arguments,
+        @Cached(value = "classes", dimensions = 1) LispClass[] lastClasses,
+        @Cached("getApplicableMethods(classes)") GenericMethodApplicableMethods applicableMethods,
+        @Cached("genericFunctionDescriptor.getAssumption()") Assumption genericFunctionDidntChange,
+        @Cached("createDirectCallNode(applicableMethods)") DirectCallNode callNode
+    ) {
+        return callNode.call(arguments);
+    }
+
+    @Idempotent
+    boolean isSinglePrimaryNoNextMethod(GenericMethodApplicableMethods applicableMethods) {
+        return applicableMethods.primaryMethods().size() == 1
+            && !applicableMethods.primaryMethods().get(0).usesNextMethod()
+            && applicableMethods.beforeMethods().size() == 0
+            && applicableMethods.afterMethods().size() == 0
+            && applicableMethods.aroundMethods().size() == 0;
+    }
+
+    DirectCallNode createDirectCallNode(GenericMethodApplicableMethods applicableMethods) {
+        var target = applicableMethods.primaryMethods().get(0).callTarget();
+        return DirectCallNode.create(target);
+    }
 
     @Specialization(
             limit = "10",
@@ -121,20 +153,29 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
         if (applicableMethods.primaryMethods().size() == 0) {
             return errorSignalerNode.signalNoApplicableGenericMethods(name, classes);
         }
-        return dispatchNode.executeDispatch(applicableMethods, arguments);
+        // arguments come with prepended null (closure) for the fastest direct call node
+        // needs to be dropped because dispatch node expects "real" args only
+        return dispatchNode.executeDispatch(applicableMethods, dropFirst(arguments));
     }
 
     @Specialization
     Object doUncached(
         LispClass[] classes,
         Object[] arguments,
-        @Cached("createDispatchNode()") ISLISPGenericFunctionDispatchNode dispatchNode
+        @Cached("createDispatchNode()") ISLISPGenericFunctionDispatchNode dispatchNode,
+        @Cached IndirectCallNode indirectCallNode
     ) {
         var applicableMethods = getApplicableMethods(classes);
+        if (isSinglePrimaryNoNextMethod(applicableMethods)) {
+            var target = applicableMethods.primaryMethods().get(0).callTarget();
+            return indirectCallNode.call(target, arguments);
+        }
         if (applicableMethods.primaryMethods().size() == 0) {
             return errorSignalerNode.signalNoApplicableGenericMethods(name, classes);
         }
-        return dispatchNode.executeDispatch(applicableMethods, arguments);
+        // arguments come with prepended null (closure) for the fastest direct call node
+        // needs to be dropped because dispatch node expects "real" args only
+        return dispatchNode.executeDispatch(applicableMethods, dropFirst(arguments));
     }
 
     ISLISPGenericFunctionDispatchNode createDispatchNode() {
@@ -143,6 +184,12 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
 
     GenericMethodApplicableMethods getApplicableMethods(LispClass[] classes) {
         return genericFunctionDescriptor.getApplicableMethods(classes);
+    }
+
+    Object[] dropFirst(Object[] objs) {
+        var newObjs = new Object[objs.length - 1];
+        System.arraycopy(objs, 1, newObjs, 0, newObjs.length);
+        return newObjs;
     }
 
     @ExplodeLoop

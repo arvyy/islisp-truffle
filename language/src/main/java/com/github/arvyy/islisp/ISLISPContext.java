@@ -344,6 +344,7 @@ public class ISLISPContext {
         initializeObjectDescriptor.addPrimaryMethod(
             new LispClass[] {object},
             ISLISPInitializeObject.makeLispFunction(language).callTarget(),
+            false,
             null);
         var initializeObjectExecutionNode = ISLISPDefGenericExecutionNodeGen.create(
             namedSymbol("ROOT"),
@@ -364,6 +365,7 @@ public class ISLISPContext {
         createDescriptor.addPrimaryMethod(
                 new LispClass[] {stdClass},
                 ISLISPCreateStandardClassObject.makeLispFunction(language).callTarget(),
+                false,
                 null);
         var createExecutionNode = ISLISPDefGenericExecutionNodeGen.create(
             namedSymbol("ROOT"),

@@ -2,6 +2,7 @@ package com.github.arvyy.islisp.functions;
 
 import com.github.arvyy.islisp.runtime.LispFunction;
 import com.github.arvyy.islisp.runtime.StandardClass;
+import com.github.arvyy.islisp.runtime.StandardClass.Slot;
 import com.github.arvyy.islisp.runtime.StandardClassObject;
 import com.github.arvyy.islisp.runtime.Symbol;
 import com.oracle.truffle.api.CompilerAsserts;
@@ -28,7 +29,7 @@ public abstract class ISLISPInitializeObject extends ISLISPBuiltinFunctionRootNo
         limit = "20",
         guards = {
             "clazz == getClazz(frame)",
-            "symbolArraysEqual(initArgNames, getInitArgNames(frame))"
+            "initArgsMatchOrder(frame, initArgNames)"
         }
     )
     @ExplodeLoop
@@ -36,11 +37,11 @@ public abstract class ISLISPInitializeObject extends ISLISPBuiltinFunctionRootNo
         VirtualFrame frame,
         @Cached("getClazz(frame)") StandardClass clazz,
         @Cached(value = "getInitArgNames(frame)", dimensions = 1) Symbol[] initArgNames,
-        @Cached(value = "computeSlotIndeces(clazz, initArgNames)", dimensions = 1) int[] slotIndeces
+        @Cached(value = "computeSlots(clazz, initArgNames)", dimensions = 1) Slot[] slots
     ) {
         var obj = (StandardClassObject) frame.getArguments()[1];
-        for (var i = 0; i < slotIndeces.length; i++) {
-            var slot = clazz.slots()[slotIndeces[i]];
+        for (var i = 0; i < slots.length; i++) {
+            var slot = slots[i];
             if (slot.property().getObject(obj.data()) == null) {
                 slot.property().setObject(obj.data(), frame.getArguments()[2 + 2 * i + 1]);
             }
@@ -62,30 +63,33 @@ public abstract class ISLISPInitializeObject extends ISLISPBuiltinFunctionRootNo
         return symbols;
     }
 
-    int[] computeSlotIndeces(StandardClass clazz, Symbol[] initArgNames) {
-        var indeces = new int[initArgNames.length];
-        for (var i = 0; i < indeces.length; i++) {
+    Slot[] computeSlots(StandardClass clazz, Symbol[] initArgNames) {
+        var slots = new Slot[initArgNames.length];
+        for (var i = 0; i < slots.length; i++) {
             var initArg = initArgNames[i];
             for (int j = 0; j < clazz.slots().length; j++) {
                 var slot = clazz.slots()[j];
                 if (slot.initArg() != null
                     && slot.initArg().identityReference().getId() == initArg.identityReference().getId())
                 {
-                    indeces[i] = j;
+                    slots[i] = slot;
                 }
             }
         }
-        return indeces;
+        return slots;
     }
 
     @ExplodeLoop
-    boolean symbolArraysEqual(Symbol[] a, Symbol[] b) {
+    boolean initArgsMatchOrder(VirtualFrame frame, Symbol[] a) {
         CompilerAsserts.partialEvaluationConstant(a.length);
-        if (a.length != b.length) {
+        var argc = frame.getArguments().length;
+        var initArgsLen = (argc - 2) / 2;
+        if (a.length != initArgsLen) {
             return false;
         }
         for (var i = 0; i < a.length; i++) {
-            if (a[i].identityReference().getId() != b[i].identityReference().getId()) {
+            var argName = (Symbol) frame.getArguments()[2 + i * 2];
+            if (a[i].identityReference().getId() != argName.identityReference().getId()) {
                 return false;
             }
         }

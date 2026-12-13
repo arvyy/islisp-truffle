@@ -831,8 +831,8 @@ public class Parser {
             }
         }
         ParserContext bodyParserContext;
-        int callNextMethodSlot;
-        int hasNextMethodSlot;
+        ParserContext.VariableContext callNextMethodVar;
+        ParserContext.VariableContext nextMethodPVar;
         ISLISPDefMethodNode.MethodQualifier methodQualifier = ISLISPDefMethodNode.MethodQualifier.none;
         if (methodQualifiers.contains(":before")) {
             if (methodQualifier != ISLISPDefMethodNode.MethodQualifier.none) {
@@ -855,15 +855,15 @@ public class Parser {
         if (methodQualifier == ISLISPDefMethodNode.MethodQualifier.before
                 || methodQualifier == ISLISPDefMethodNode.MethodQualifier.after
         ) {
-            callNextMethodSlot = -1;
-            hasNextMethodSlot = -1;
+            callNextMethodVar = null;
+            nextMethodPVar = null;
             bodyParserContext = parserContext;
         } else {
-            var callNextMethodVar = new ParserContext.VariableContext();
+            callNextMethodVar = new ParserContext.VariableContext();
             callNextMethodVar.slot = parserContext.frameBuilder.addSlot(FrameSlotKind.Object, null, null);
             callNextMethodVar.frameDepth = 0;
             callNextMethodVar.name = "call-next-method";
-            var nextMethodPVar = new ParserContext.VariableContext();
+            nextMethodPVar = new ParserContext.VariableContext();
             nextMethodPVar.slot = parserContext.frameBuilder.addSlot(FrameSlotKind.Object, null, null);
             nextMethodPVar.frameDepth = 0;
             nextMethodPVar.name = "next-method-p";
@@ -871,8 +871,6 @@ public class Parser {
                     ISLISPContext.get(null).namedSymbol("next-method-p").identityReference(), nextMethodPVar,
                     ISLISPContext.get(null).namedSymbol("call-next-method").identityReference(), callNextMethodVar
             ));
-            callNextMethodSlot = callNextMethodVar.slot;
-            hasNextMethodSlot = nextMethodPVar.slot;
         }
         var bodyStatements = args.stream()
                 .skip(paramListIndex + 1)
@@ -885,13 +883,16 @@ public class Parser {
                         bodyStatements[bodyStatements.length - 1].getSourceSection()));
         body.setParserContext(bodyParserContext);
         var ctx = ISLISPContext.get(null);
+        var callNextMethodSlot = (callNextMethodVar == null || !callNextMethodVar.isReferenced())? -1 : callNextMethodVar.slot;
+        var nextMethodPSlot = (nextMethodPVar == null || !nextMethodPVar.isReferenced())? -1 : nextMethodPVar.slot;
+        var usesNextMethod = callNextMethodSlot != -1 || nextMethodPSlot != -1;
         var userDefinedFunctionNode = new ISLISPUserDefinedFunctionNode(
                 ctx.getLanguage(),
                 body,
                 slotsAndNewContext.namedArgsSlots,
                 slotsAndNewContext.restArgsSlot,
                 callNextMethodSlot,
-                hasNextMethodSlot,
+                nextMethodPSlot,
                 sexpr.source());
         var rootNode = new ISLISPRootNode(
                 ctx.getLanguage(),
@@ -905,6 +906,7 @@ public class Parser {
                 setf,
                 paramTypes.toArray(Symbol[]::new),
                 slotsAndNewContext.restArgsSlot != -1,
+                usesNextMethod,
                 rootNode,
                 sexpr.source());
     }
@@ -1088,6 +1090,7 @@ public class Parser {
         var maybeVar = parserContext.localFunctions.get(name.identityReference());
         if (maybeVar.isPresent()) {
             var variableContext = maybeVar.get();
+            variableContext.markReferenced();
             var index = parserContext.currentFrameDepth() - variableContext.frameDepth;
             parserContext.markCapturingUntil(variableContext.frameDepth);
             var functionLookup = new ISLISPLexicalIdentifierNode(index, variableContext.slot, args.get(0).source());
@@ -1302,6 +1305,7 @@ public class Parser {
         var maybeVar = parserContext.localFunctions.get(name.identityReference());
         if (maybeVar.isPresent()) {
             var variableContext = maybeVar.get();
+            variableContext.markReferenced();
             var index = parserContext.currentFrameDepth() - variableContext.frameDepth;
             parserContext.markCapturingUntil(variableContext.frameDepth);
             return new ISLISPLexicalIdentifierNode(index, variableContext.slot, sexpr.source());
