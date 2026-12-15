@@ -10,11 +10,11 @@ import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.ExplodeLoop;
 
 /**
  * Implements numeric multiplication function `*`.
  */
+// TODO rewrite to be like `+`?
 @TypeSystemReference(ISLISPTypes.class)
 public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
 
@@ -25,7 +25,6 @@ public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
     abstract Object executeGeneric(Object a, Object b);
 
     @Override
-    @ExplodeLoop
     public final Object executeImpl(VirtualFrame frame) {
         Object product = 1;
         for (int i = 1; i < frame.getArguments().length; i++) {
@@ -35,7 +34,7 @@ public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
     }
 
     @Specialization(rewriteOn = ArithmeticException.class)
-    int doInts(int a, int b) {
+    Object doInts(int a, int b) {
         return Math.multiplyExact(a, b);
     }
 
@@ -55,6 +54,11 @@ public abstract class ISLISPMul extends ISLISPBuiltinFunctionRootNode {
         var ctx = ISLISPContext.get(this);
         var numberClass = ctx.getRootModule().lookupClass(ctx.namedSymbol("<number>"));
         return errorSignalerNode.signalWrongType(b, numberClass);
+    }
+
+    @Override
+    public boolean isCloningAllowed() {
+        return true;
     }
 
     /**

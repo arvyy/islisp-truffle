@@ -13,7 +13,6 @@ Index 4 out of bounds (must be between 0 and 3 exclusive)
     at stacktrace.lisp:1
 
 No next method available
-    at stacktrace.lisp:46
     at stacktrace.lisp:47
     at stacktrace.lisp:45
     at stacktrace.lisp:53

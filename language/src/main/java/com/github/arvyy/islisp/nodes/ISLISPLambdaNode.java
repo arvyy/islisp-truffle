@@ -8,20 +8,31 @@ import com.oracle.truffle.api.frame.VirtualFrame;
  */
 public class ISLISPLambdaNode extends ISLISPExpressionNode {
 
-    ISLISPRootNode functionNode;
+    final ISLISPRootNode functionNode;
+    final LispFunction noClosureFn;
 
     /**
      * Create lambda node.
      *
+     * @param needsClosure whether or not lambda actually closes over and requires materialized frame.
      * @param functionNode root node that acts as entry point to lambda execution.
      */
-    public ISLISPLambdaNode(ISLISPRootNode functionNode) {
+    public ISLISPLambdaNode(boolean needsClosure, ISLISPRootNode functionNode) {
         super(functionNode.getSourceSection());
         this.functionNode = functionNode;
+        if (needsClosure) {
+            noClosureFn = null;
+        } else {
+            noClosureFn = new LispFunction(functionNode.getCallTarget());
+        }
     }
 
     @Override
     public LispFunction executeGeneric(VirtualFrame frame) {
-        return new LispFunction(frame.materialize(), functionNode.getCallTarget());
+        if (noClosureFn != null) {
+            return noClosureFn;
+        } else {
+            return new LispFunction(frame.materialize(), functionNode.getCallTarget());
+        }
     }
 }

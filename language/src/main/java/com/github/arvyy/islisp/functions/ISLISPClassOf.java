@@ -23,6 +23,11 @@ public abstract class ISLISPClassOf extends ISLISPBuiltinFunctionRootNode {
         super("class-of", arg(1), language);
     }
 
+    @Override
+    public boolean isCloningAllowed() {
+        return true;
+    }
+
     abstract Object executeGeneric(Object value);
 
     @Override

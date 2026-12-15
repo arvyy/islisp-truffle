@@ -1,161 +1,123 @@
 package com.github.arvyy.islisp.functions;
 
+import java.math.BigInteger;
+
 import com.github.arvyy.islisp.ISLISPContext;
+import com.github.arvyy.islisp.functions.ISLISPAddNodeGen.Add2NumbersNodeGen;
+import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.nodes.ISLISPTypesGen;
 import com.github.arvyy.islisp.runtime.LispBigInteger;
-import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
-import com.oracle.truffle.api.TruffleSafepoint;
+import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
 import com.oracle.truffle.api.dsl.Fallback;
-import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
-import com.oracle.truffle.api.nodes.UnexpectedResultException;
-import com.oracle.truffle.api.source.Source;
-import com.oracle.truffle.api.source.SourceSection;
+import com.oracle.truffle.api.nodes.Node;
 
 /**
  * Implements numeric adition function `+`.
  */
 @TypeSystemReference(ISLISPTypes.class)
-@ReportPolymorphism
 public abstract class ISLISPAdd extends ISLISPBuiltinFunctionRootNode {
+
+    @Child
+    Add2Numbers add2Numbers;
+
+    ISLISPAdd(TruffleLanguage<?> language) {
+        super("+", vararg(0), language);
+        add2Numbers = Add2NumbersNodeGen.create();
+    }
 
     @Override
     public boolean isCloningAllowed() {
         return true;
     }
 
-    ISLISPAdd(TruffleLanguage<?> language) {
-        super("+", vararg(0), language);
-    }
-
-    @Override
-    public String getName() {
-        return "+";
-    }
-
-    @Override
-    @CompilerDirectives.TruffleBoundary
-    public SourceSection getSourceSection() {
-        return Source.newBuilder("islisp", "", ISLISPAdd.class.getSimpleName())
-            .internal(true)
-            .build()
-            .createSection(1);
+    @Specialization(
+        guards = "frame.getArguments().length == 1"
+    )
+    int doZeroArgs(VirtualFrame frame) {
+        return 0;
     }
 
     @Specialization(
-        guards = { "isSingleNumber(frame)" }
+        guards = "frame.getArguments().length == 2"
     )
-    Object doSingleNumber(VirtualFrame frame) {
-        return frame.getArguments()[1];
-    }
-
-    static boolean isSingleNumber(VirtualFrame frame) {
-        var args = frame.getArguments();
-        return args.length == 2
-            && (ISLISPTypesGen.isImplicitLispBigInteger(args[1])
-                || ISLISPTypesGen.isImplicitDouble(args[1]));
+    Object doOneArg(VirtualFrame frame) {
+        return add2Numbers.execute(0, frame.getArguments()[1]);
     }
 
     @Specialization(
-        rewriteOn = { ArithmeticException.class },
-        guards = { "isTwoInts(frame)" }
+        guards = "frame.getArguments().length == 3"
     )
-    Object doTwoInts(VirtualFrame frame) {
-        var args = frame.getArguments();
-        return Math.addExact((int) args[1], (int) args[2]);
+    Object doTwoArgs(VirtualFrame frame) {
+        return add2Numbers.execute(
+                frame.getArguments()[1],
+                frame.getArguments()[2]);
     }
 
-    static boolean isTwoInts(VirtualFrame frame) {
-        var args = frame.getArguments();
-        return args.length == 3
-            && ISLISPTypesGen.isInteger(args[1])
-            && ISLISPTypesGen.isInteger(args[2]);
+    @Specialization
+    Object doNArgs(VirtualFrame frame) {
+        var v = add2Numbers.execute(
+                frame.getArguments()[1],
+                frame.getArguments()[2]);
+        for (int i = 3; i < frame.getArguments().length; i++) {
+            v = add2Numbers.execute(v, frame.getArguments()[3]);
+        }
+        return v;
     }
 
-    @Specialization(
-        guards = { "isTwoDoubles(frame)" }
-    )
-    Object doTwoDoubles(VirtualFrame frame) {
-        var args = frame.getArguments();
-        return ISLISPTypesGen.asImplicitDouble(args[1]) + ISLISPTypesGen.asImplicitDouble(args[2]);
-    }
 
-    static boolean isTwoDoubles(VirtualFrame frame) {
-        var args = frame.getArguments();
-        return args.length == 3
-            && ISLISPTypesGen.isImplicitDouble(args[1])
-            && ISLISPTypesGen.isImplicitDouble(args[2]);
-    }
+    @TypeSystemReference(ISLISPTypes.class)
+    abstract static class Add2Numbers extends Node {
 
-    @Fallback
-    Object doFallback(VirtualFrame frame) {
-        int sum = 0;
-        var args = frame.getArguments();
-        var l = args.length;
-        for (int i = 1; i < l; i++) {
-            try {
-                sum = Math.addExact(sum, ISLISPTypesGen.expectInteger(args[i]));
-                TruffleSafepoint.poll(this);
-            } catch (ArithmeticException ignored) {
-                return continueWithBigInts(frame, i, ISLISPTypesGen.asImplicitLispBigInteger(sum));
-            } catch (UnexpectedResultException ignored) {
-                Object v = args[i];
-                if (ISLISPTypesGen.isDouble(v)) {
-                    return continueWithDoubles(frame, i, ISLISPTypesGen.asImplicitDouble(sum));
-                } else if (ISLISPTypesGen.isLispBigInteger(v)) {
-                    return continueWithBigInts(frame, i, ISLISPTypesGen.asImplicitLispBigInteger(sum));
-                } else {
-                    return signalError(v);
+        static final BigInteger MAX_INT = BigInteger.valueOf(Integer.MAX_VALUE);
+        static final BigInteger MIN_INT = BigInteger.valueOf(Integer.MIN_VALUE);
+
+        @Child
+        ISLISPErrorSignalerNode errorSignalerNode;
+
+        Add2Numbers() {
+            errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        }
+
+        abstract Object execute(Object a, Object b);
+
+        @Specialization(rewriteOn = ArithmeticException.class)
+        int doInts(int a, int b) {
+            return Math.addExact(a, b);
+        }
+
+        @Specialization
+        @TruffleBoundary
+        Object doBigInts(LispBigInteger a, LispBigInteger b) {
+            var result = a.add(b);
+            if (a.data().signum() != b.data().signum()) {
+                if (result.data().compareTo(MIN_INT) > -1 && result.data().compareTo(MAX_INT) < 1) {
+                    return result.data().intValueExact();
                 }
             }
+            return result;
         }
-        return sum;
-    }
 
-    Object continueWithBigInts(VirtualFrame frame, int index, LispBigInteger prevSum) {
-        var sum = prevSum;
-        var args = frame.getArguments();
-        var l = args.length;
-        for (int i = index; i < l; i++) {
-            try {
-                sum = sum.add(ISLISPTypesGen.asImplicitLispBigInteger(args[i]));
-                TruffleSafepoint.poll(this);
-            } catch (IllegalArgumentException ignored) {
-                Object v = args[i];
-                if (ISLISPTypesGen.isDouble(v)) {
-                    return continueWithDoubles(frame, i, ISLISPTypesGen.asImplicitDouble(sum));
-                } else {
-                    return signalError(v);
-                }
+        @Specialization
+        double doDoubles(double a, double b) {
+            return a + b;
+        }
+
+        @Fallback
+        Object fallback(Object a, Object b) {
+            var ctx = ISLISPContext.get(this);
+            var numberClass = ctx.getRootModule().lookupClass(ctx.namedSymbol("<number>"));
+            if (ISLISPTypesGen.isImplicitDouble(a) || ISLISPTypesGen.isImplicitLispBigInteger(a)) {
+                return errorSignalerNode.signalWrongType(b, numberClass);
+            } else {
+                return errorSignalerNode.signalWrongType(a, numberClass);
             }
         }
-        return sum;
-    }
 
-    Object continueWithDoubles(VirtualFrame frame, int index, double prevSum) {
-        var sum = prevSum;
-        var args = frame.getArguments();
-        var l = args.length;
-        for (int i = index; i < l; i++) {
-            try {
-                sum += ISLISPTypesGen.asImplicitDouble(args[i]);
-                TruffleSafepoint.poll(this);
-            } catch (IllegalArgumentException ignored) {
-                Object v = args[i];
-                return signalError(v);
-            }
-        }
-        return sum;
-    }
-
-    Object signalError(Object value) {
-        var ctx = ISLISPContext.get(this);
-        var numberClass = ctx.getRootModule().lookupClass(ctx.namedSymbol("<number>"));
-        return errorSignalerNode.signalWrongType(value, numberClass);
     }
 
 }

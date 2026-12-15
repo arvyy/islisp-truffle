@@ -226,7 +226,7 @@ public class ISLISPContext {
     void initGlobalFunctions() {
         // standard
         initGlobalFunction("+", ISLISPAddNodeGen.create(language).makeLispFunction());
-        initGlobalFunction("-", ISLISPSubtract::makeLispFunction);
+        initGlobalFunction("-", ISLISPSubtractNodeGen.create(language).makeLispFunction());
         initGlobalFunction("*", ISLISPMul::makeLispFunction);
         initGlobalFunction("=", ISLISPNumericEqual::makeLispFunction);
         initGlobalFunction(">", ISLISPNumericGt::makeLispFunction);
@@ -248,6 +248,7 @@ public class ISLISPContext {
         initGlobalFunction("create-string-output-stream",
             new ISLISPCreateStringOutputStream(language).makeLispFunction());
         initGlobalFunction("create-vector", ISLISPCreateVector::makeLispFunction);
+        initGlobalFunction("div", ISLISPDivisionFunctions::makeLispFunctionDiv);
         initGlobalFunction("elt", ISLISPElt::makeLispFunction);
         initGlobalFunction("error-output", ISLISPErrorOutputStream::makeLispFunction);
         initGlobalFunction("eq", ISLISPEq::makeLispFunction);
@@ -279,6 +280,7 @@ public class ISLISPContext {
         initGlobalFunction("mapcon", ISLISPMapcon::makeLispFunction);
         initGlobalFunction("maplist", ISLISPMaplist::makeLispFunction);
         initGlobalFunction("mapl", ISLISPMapl::makeLispFunction);
+        initGlobalFunction("mod", ISLISPDivisionFunctions::makeLispFunctionMod);
         initGlobalFunction("open-input-file", ISLISPOpenInputFile::makeLispFunction);
         initGlobalFunction("open-io-file", ISLISPOpenIOFile::makeLispFunction);
         initGlobalFunction("open-output-file", ISLISPOpenOutputFile::makeLispFunction);
@@ -342,6 +344,7 @@ public class ISLISPContext {
         initializeObjectDescriptor.addPrimaryMethod(
             new LispClass[] {object},
             ISLISPInitializeObject.makeLispFunction(language).callTarget(),
+            false,
             null);
         var initializeObjectExecutionNode = ISLISPDefGenericExecutionNodeGen.create(
             namedSymbol("ROOT"),
@@ -362,6 +365,7 @@ public class ISLISPContext {
         createDescriptor.addPrimaryMethod(
                 new LispClass[] {stdClass},
                 ISLISPCreateStandardClassObject.makeLispFunction(language).callTarget(),
+                false,
                 null);
         var createExecutionNode = ISLISPDefGenericExecutionNodeGen.create(
             namedSymbol("ROOT"),

@@ -41,10 +41,11 @@ public class ISLISPDirectLambdaCallNode extends ISLISPExpressionNode {
     @ExplodeLoop
     public Object executeGeneric(VirtualFrame frame) {
         var function = lambdaNode.executeGeneric(frame);
-        var argValues = new Object[arguments.length];
-        for (int i = 0; i < argValues.length; i++) {
-            argValues[i] = arguments[i].executeGeneric(frame);
+        var argValues = new Object[arguments.length + 1];
+        argValues[0] = function.closure();
+        for (int i = 0; i < arguments.length; i++) {
+            argValues[i + 1] = arguments[i].executeGeneric(frame);
         }
-        return dispatchNode.executeDispatch(function, argValues);
+        return dispatchNode.executeDispatch(function, argValues, true);
     }
 }

@@ -75,7 +75,7 @@ public class ISLISPSignalCondition extends ISLISPBuiltinFunctionRootNode {
             throw new ISLISPUncaughtConditionException(conditionValue);
         }
         try {
-            dispatchNode.executeDispatch(handler, new Object[]{conditionValue});
+            dispatchNode.executeDispatch(handler, new Object[]{handler.closure(), conditionValue}, true);
             // ISLISP spec requires handler to do non-local transfer
             throw new ISLISPError("Condition handler returned normally", this);
         } catch (ISLISPContinueException e) {

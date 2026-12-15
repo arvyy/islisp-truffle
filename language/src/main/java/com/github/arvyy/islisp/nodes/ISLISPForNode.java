@@ -95,7 +95,7 @@ public class ISLISPForNode extends ISLISPExpressionNode {
 
         @Child
         ISLISPExpressionNode testExpression;
-        private final Object[] newValues = new Object[variableSlots.length];
+
         @Override
         public boolean executeRepeating(VirtualFrame frame) {
             var test = testExpression.executeGeneric(frame);
@@ -115,6 +115,7 @@ public class ISLISPForNode extends ISLISPExpressionNode {
 
         @ExplodeLoop
         void runIteration(VirtualFrame frame) {
+            var newValues = new Object[variableSlots.length];
             for (int i = 0; i < body.length; i++) {
                 body[i].executeGeneric(frame);
             }

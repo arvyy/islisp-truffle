@@ -1,20 +1,23 @@
 package com.github.arvyy.islisp.nodes;
 
 import com.github.arvyy.islisp.ISLISPContext;
-import com.github.arvyy.islisp.functions.ISLISPClassOf;
 import com.github.arvyy.islisp.functions.ISLISPClassOfNodeGen;
 import com.github.arvyy.islisp.runtime.GenericFunctionDescriptor;
 import com.github.arvyy.islisp.runtime.GenericMethodApplicableMethods;
 import com.github.arvyy.islisp.runtime.LispClass;
 import com.github.arvyy.islisp.runtime.Symbol;
 import com.oracle.truffle.api.Assumption;
+import com.oracle.truffle.api.CompilerAsserts;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Cached;
+import com.oracle.truffle.api.dsl.Idempotent;
 import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.DirectCallNode;
+import com.oracle.truffle.api.nodes.ExplodeLoop;
+import com.oracle.truffle.api.nodes.IndirectCallNode;
 import com.oracle.truffle.api.nodes.RootNode;
 import com.oracle.truffle.api.source.SourceSection;
 
@@ -22,7 +25,6 @@ import com.oracle.truffle.api.source.SourceSection;
  * Helper node that acts as an entry point when invoking a generic function. Collects applicable
  * methods before initiating dispatch chain.
  */
-@ReportPolymorphism
 public abstract class ISLISPDefGenericExecutionNode extends RootNode {
 
     private final Symbol module;
@@ -32,12 +34,6 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
 
     @CompilerDirectives.CompilationFinal
     GenericFunctionDescriptor genericFunctionDescriptor;
-
-    @Child
-    ISLISPClassOf classOf;
-
-    @Child
-    ISLISPGenericFunctionDispatchNode dispatchNode;
 
     @Child
     ISLISPErrorSignalerNode errorSignalerNode;
@@ -66,13 +62,13 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
         this.name = name;
         this.setf = setf;
         this.sourceSection = sourceSection;
-        this.classOf = ISLISPClassOfNodeGen.create(language);
-        errorSignalerNode = new ISLISPErrorSignalerNode(this);
+        var classOf = ISLISPClassOfNodeGen.create(language);
         classOfCall = DirectCallNode.create(classOf.getCallTarget());
-        dispatchNode = ISLISPGenericFunctionDispatchNodeGen.create();
+        errorSignalerNode = new ISLISPErrorSignalerNode(this);
     }
 
     @Override
+    @ExplodeLoop
     public final Object execute(VirtualFrame frame) {
         if (genericFunctionDescriptor == null) {
             CompilerDirectives.transferToInterpreterAndInvalidate();
@@ -87,52 +83,107 @@ public abstract class ISLISPDefGenericExecutionNode extends RootNode {
             var max = genericFunctionDescriptor.hasRest() ? -1 : min;
             return errorSignalerNode.signalWrongArgumentCount(argCount, min, max);
         }
+        CompilerAsserts.partialEvaluationConstant(genericFunctionDescriptor.getRequiredArgCount());
         var argumentTypes = new LispClass[genericFunctionDescriptor.getRequiredArgCount()];
         for (int i = 1; i <= genericFunctionDescriptor.getRequiredArgCount(); i++) {
             var value = frame.getArguments()[i];
             argumentTypes[i - 1] = (LispClass) classOfCall.call(null, value);
         }
-        var arguments = new Object[frame.getArguments().length - 1];
-        System.arraycopy(frame.getArguments(), 1, arguments, 0, arguments.length);
-        return executeGeneric(argumentTypes, arguments);
+        return executeGeneric(argumentTypes, frame.getArguments());
     }
 
     abstract Object executeGeneric(LispClass[] classes, Object[] arguments);
 
     @Specialization(
             limit = "3",
-            guards = "classesEqual(classes, lastClasses)",
+            guards = {
+                "classesEqual(lastClasses, classes)",
+                "isOnlyPrimaryNoNextMethod(applicableMethods)"
+            },
+            assumptions = "genericFunctionDidntChange")
+    Object doCachedSinglePrimaryMethod(
+        LispClass[] classes,
+        Object[] arguments,
+        @Cached(value = "classes", dimensions = 1) LispClass[] lastClasses,
+        @Cached("getApplicableMethods(classes)") GenericMethodApplicableMethods applicableMethods,
+        @Cached("genericFunctionDescriptor.getAssumption()") Assumption genericFunctionDidntChange,
+        @Cached("createDirectCallNode(applicableMethods)") DirectCallNode callNode
+    ) {
+        return callNode.call(arguments);
+    }
+
+    @Idempotent
+    boolean isOnlyPrimaryNoNextMethod(GenericMethodApplicableMethods applicableMethods) {
+        return applicableMethods.primaryMethods().size() > 0
+            && !applicableMethods.primaryMethods().get(0).usesNextMethod()
+            && applicableMethods.beforeMethods().size() == 0
+            && applicableMethods.afterMethods().size() == 0
+            && applicableMethods.aroundMethods().size() == 0;
+    }
+
+    DirectCallNode createDirectCallNode(GenericMethodApplicableMethods applicableMethods) {
+        var target = applicableMethods.primaryMethods().get(0).callTarget();
+        return DirectCallNode.create(target);
+    }
+
+    @Specialization(
+            limit = "3",
+            guards = "classesEqual(lastClasses, classes)",
             assumptions = "genericFunctionDidntChange")
     Object doCached(
         LispClass[] classes,
         Object[] arguments,
         @Cached(value = "classes", dimensions = 1) LispClass[] lastClasses,
         @Cached("getApplicableMethods(classes)") GenericMethodApplicableMethods applicableMethods,
-        @Cached("genericFunctionDescriptor.getAssumption()") Assumption genericFunctionDidntChange
+        @Cached("genericFunctionDescriptor.getAssumption()") Assumption genericFunctionDidntChange,
+        @Cached("createDispatchNode()") ISLISPGenericFunctionDispatchNode dispatchNode
     ) {
         if (applicableMethods.primaryMethods().size() == 0) {
             return errorSignalerNode.signalNoApplicableGenericMethods(name, classes);
         }
-        return dispatchNode.executeDispatch(applicableMethods, arguments);
+        // arguments come with prepended null (closure) for the fastest direct call node
+        // needs to be dropped because dispatch node expects "real" args only
+        return dispatchNode.executeDispatch(applicableMethods, dropFirst(arguments));
     }
 
     @Specialization
+    @ReportPolymorphism.Megamorphic
     Object doUncached(
         LispClass[] classes,
-        Object[] arguments
+        Object[] arguments,
+        @Cached("createDispatchNode()") ISLISPGenericFunctionDispatchNode dispatchNode,
+        @Cached IndirectCallNode indirectCallNode
     ) {
         var applicableMethods = getApplicableMethods(classes);
+        if (isOnlyPrimaryNoNextMethod(applicableMethods)) {
+            var target = applicableMethods.primaryMethods().get(0).callTarget();
+            return indirectCallNode.call(target, arguments);
+        }
         if (applicableMethods.primaryMethods().size() == 0) {
             return errorSignalerNode.signalNoApplicableGenericMethods(name, classes);
         }
-        return dispatchNode.executeDispatch(applicableMethods, arguments);
+        // arguments come with prepended null (closure) for the fastest direct call node
+        // needs to be dropped because dispatch node expects "real" args only
+        return dispatchNode.executeDispatch(applicableMethods, dropFirst(arguments));
+    }
+
+    ISLISPGenericFunctionDispatchNode createDispatchNode() {
+        return ISLISPGenericFunctionDispatchNodeGen.create();
     }
 
     GenericMethodApplicableMethods getApplicableMethods(LispClass[] classes) {
         return genericFunctionDescriptor.getApplicableMethods(classes);
     }
 
+    Object[] dropFirst(Object[] objs) {
+        var newObjs = new Object[objs.length - 1];
+        System.arraycopy(objs, 1, newObjs, 0, newObjs.length);
+        return newObjs;
+    }
+
+    @ExplodeLoop
     boolean classesEqual(LispClass[] classes1, LispClass[] classes2) {
+        CompilerAsserts.partialEvaluationConstant(classes1.length);
         for (int i = 0; i < classes1.length; i++) {
             if (classes1[i] != classes2[i]) {
                 return false;

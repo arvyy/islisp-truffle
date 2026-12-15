@@ -1,6 +1,6 @@
 package com.github.arvyy.islisp.runtime;
 
-import com.oracle.truffle.api.CallTarget;
+import com.github.arvyy.islisp.runtime.GenericDispatchTree.ApplicableMethod;
 
 /**
  * Specifies active applicable methods for specific invocation of a generic method.
@@ -11,9 +11,9 @@ import com.oracle.truffle.api.CallTarget;
  * @param afterMethods
  */
 public record GenericMethodApplicableMethods(
-        ArraySlice<CallTarget> primaryMethods,
-        ArraySlice<CallTarget> aroundMethods,
-        ArraySlice<CallTarget> beforeMethods,
-        ArraySlice<CallTarget> afterMethods
+        ArraySlice<ApplicableMethod> primaryMethods,
+        ArraySlice<ApplicableMethod> aroundMethods,
+        ArraySlice<ApplicableMethod> beforeMethods,
+        ArraySlice<ApplicableMethod> afterMethods
 ) {
 }

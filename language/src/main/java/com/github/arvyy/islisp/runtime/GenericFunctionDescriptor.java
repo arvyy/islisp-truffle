@@ -2,7 +2,6 @@ package com.github.arvyy.islisp.runtime;
 
 import com.oracle.truffle.api.Assumption;
 import com.oracle.truffle.api.CallTarget;
-import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.nodes.Node;
 import com.oracle.truffle.api.utilities.CyclicAssumption;
 
@@ -63,11 +62,11 @@ public class GenericFunctionDescriptor {
      *
      * @param argTypes argument types
      * @param callTarget call target
+     * @param usesNextMethod whether method uses next method
      * @param node node to be used in error reporting
      */
-    @CompilerDirectives.TruffleBoundary
-    public void addPrimaryMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
-        primaryMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
+    public void addPrimaryMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
+        primaryMethods.addMethod(new ArraySlice<>(argTypes), callTarget, usesNextMethod, node);
         assumption.invalidate("New method added");
     }
 
@@ -76,11 +75,11 @@ public class GenericFunctionDescriptor {
      *
      * @param argTypes argument types
      * @param callTarget call target
+     * @param usesNextMethod whether method uses next method
      * @param node node to be used in error reporting
      */
-    @CompilerDirectives.TruffleBoundary
-    public void addBeforeMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
-        beforeMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
+    public void addBeforeMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
+        beforeMethods.addMethod(new ArraySlice<>(argTypes), callTarget, usesNextMethod, node);
         assumption.invalidate("New method added");
     }
 
@@ -89,11 +88,11 @@ public class GenericFunctionDescriptor {
      *
      * @param argTypes argument types
      * @param callTarget call target
+     * @param usesNextMethod whether method uses next method
      * @param node node to be used in error reporting
      */
-    @CompilerDirectives.TruffleBoundary
-    public void addAroundMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
-        aroundMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
+    public void addAroundMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
+        aroundMethods.addMethod(new ArraySlice<>(argTypes), callTarget, usesNextMethod, node);
         assumption.invalidate("New method added");
     }
 
@@ -102,11 +101,11 @@ public class GenericFunctionDescriptor {
      *
      * @param argTypes argument types
      * @param callTarget call target
+     * @param usesNextMethod whether method uses next method
      * @param node node to be used in error reporting
      */
-    @CompilerDirectives.TruffleBoundary
-    public void addAfterMethod(LispClass[] argTypes, CallTarget callTarget, Node node) {
-        afterMethods.addMethod(new ArraySlice<>(argTypes), callTarget, node);
+    public void addAfterMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
+        afterMethods.addMethod(new ArraySlice<>(argTypes), callTarget, usesNextMethod, node);
         assumption.invalidate("New method added");
     }
 
@@ -116,7 +115,7 @@ public class GenericFunctionDescriptor {
      * @param argTypes parameter types used for dispatch
      * @return applicable methods set, sorted in necessary specificity order
      */
-    @CompilerDirectives.TruffleBoundary
+    //@TruffleBoundary // TODO figure if can be removed
     public GenericMethodApplicableMethods getApplicableMethods(LispClass[] argTypes) {
         // after methods need to have reverse specificity
         var after = afterMethods.getApplicableMethods(argTypes);

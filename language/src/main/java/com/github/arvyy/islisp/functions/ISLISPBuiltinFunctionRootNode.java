@@ -109,6 +109,22 @@ public abstract class ISLISPBuiltinFunctionRootNode extends RootNode {
     }
 
     /**
+     * Whether call targets for this function should be cloned.
+     *
+     * @return true if call target should be cloned
+     */
+    public boolean forceClone() {
+        return false;
+    }
+
+    /*
+    @Override
+    public boolean isCloningAllowed() {
+        return true;
+    }
+    */
+
+    /**
     * Create LispFunction runtime object from this node's call target.
     * @return lisp function
     */

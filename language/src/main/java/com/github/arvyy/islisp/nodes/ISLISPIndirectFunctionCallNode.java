@@ -2,6 +2,7 @@ package com.github.arvyy.islisp.nodes;
 
 import com.github.arvyy.islisp.ISLISPContext;
 import com.github.arvyy.islisp.Utils;
+import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.instrumentation.StandardTags;
 import com.oracle.truffle.api.instrumentation.Tag;
@@ -65,20 +66,23 @@ public class ISLISPIndirectFunctionCallNode extends ISLISPExpressionNode {
                     restValue,
                     r.getRootModule().lookupClass(r.namedSymbol("<list>")));
             }
-            argValues = new Object[restArgValues.length + arguments.length - 1];
+            argValues = new Object[restArgValues.length + arguments.length];
             for (int i = 0; i < arguments.length - 1; i++) {
-                argValues[i] = arguments[i].executeGeneric(frame);
+                argValues[i + 1] = arguments[i].executeGeneric(frame);
             }
-            System.arraycopy(restArgValues, 0, argValues, arguments.length - 1, restArgValues.length);
+            System.arraycopy(restArgValues, 0, argValues, arguments.length, restArgValues.length);
         } else {
-            argValues = new Object[arguments.length];
-            for (int i = 0; i < argValues.length; i++) {
+            argValues = new Object[1 + arguments.length];
+            for (int i = 0; i < arguments.length; i++) {
                 var argument = arguments[i];
-                argValues[i] = argument.executeGeneric(frame);
+                argValues[i + 1] = argument.executeGeneric(frame);
             }
         }
         var functionValue = fn.executeGeneric(frame);
-        return dispatchNode.executeDispatch(functionValue, argValues);
+        if (functionValue instanceof LispFunction f) {
+            argValues[0] = f.closure();
+        }
+        return dispatchNode.executeDispatch(functionValue, argValues, true);
     }
 
     @Override

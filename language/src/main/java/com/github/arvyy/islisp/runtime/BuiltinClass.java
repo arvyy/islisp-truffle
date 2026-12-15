@@ -1,5 +1,6 @@
 package com.github.arvyy.islisp.runtime;
 
+import com.oracle.truffle.api.CompilerDirectives.CompilationFinal;
 import com.oracle.truffle.api.interop.TruffleObject;
 import com.oracle.truffle.api.source.SourceSection;
 
@@ -11,7 +12,8 @@ import java.util.List;
  */
 public final class BuiltinClass implements LispClass, TruffleObject {
 
-    private final List<LispClass> parents;
+    @CompilationFinal(dimensions = 1)
+    private final LispClass[] parents;
     private final Symbol name;
     private final boolean isAbstract;
 
@@ -23,13 +25,13 @@ public final class BuiltinClass implements LispClass, TruffleObject {
      * @param isAbstract if this class cannot be instantiated directly
      */
     public BuiltinClass(List<LispClass> parents, Symbol name, boolean isAbstract) {
-        this.parents = parents;
+        this.parents = parents.toArray(LispClass[]::new);
         this.name = name;
         this.isAbstract = isAbstract;
     }
 
     @Override
-    public List<LispClass> getParents() {
+    public LispClass[] getParents() {
         return parents;
     }
 
