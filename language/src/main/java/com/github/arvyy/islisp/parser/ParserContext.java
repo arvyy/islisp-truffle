@@ -15,7 +15,7 @@ import java.util.Map;
  * Needs to be public since it gets saved under debugger node to be reused during
  * inline parsing context from debugger.
  */
-public class ParserContext {
+public final class ParserContext {
     final Symbol module;
     final List<ClosureScope> closureScopes;
     final LexicalScope<SymbolReference, VariableContext> variables;
@@ -27,6 +27,12 @@ public class ParserContext {
     final FrameDescriptor.Builder frameBuilder;
 
 
+    /**
+     * Create parser context for given module.
+     *
+     * @param module module symbol
+     * @return parser context
+     */
     public static ParserContext create(Symbol module) {
         return new ParserContext(
                 module,
@@ -186,7 +192,7 @@ public class ParserContext {
         private final int frameDepth;
         private boolean capturing;
 
-        public ClosureScope(int frameDepth) {
+        ClosureScope(int frameDepth) {
             this.frameDepth = frameDepth;
             capturing = false;
         }

@@ -175,7 +175,7 @@ public abstract class ISLISPElt extends ISLISPBuiltinFunctionRootNode {
     }
 
     @TypeSystemReference(ISLISPTypes.class)
-    static abstract class IntegerReaderNode extends Node {
+    abstract static class IntegerReaderNode extends Node {
 
         @CompilerDirectives.CompilationFinal
         LispClass cList, cInteger;

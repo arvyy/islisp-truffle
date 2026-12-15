@@ -8,19 +8,13 @@ import com.github.arvyy.islisp.nodes.ISLISPErrorSignalerNode;
 import com.github.arvyy.islisp.nodes.ISLISPTypes;
 import com.github.arvyy.islisp.nodes.ISLISPTypesGen;
 import com.github.arvyy.islisp.runtime.LispBigInteger;
-import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
-import com.oracle.truffle.api.TruffleSafepoint;
 import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
 import com.oracle.truffle.api.dsl.Fallback;
-import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
 import com.oracle.truffle.api.nodes.Node;
-import com.oracle.truffle.api.nodes.UnexpectedResultException;
-import com.oracle.truffle.api.source.Source;
-import com.oracle.truffle.api.source.SourceSection;
 
 /**
  * Implements numeric adition function `+`.
@@ -79,8 +73,8 @@ public abstract class ISLISPAdd extends ISLISPBuiltinFunctionRootNode {
     @TypeSystemReference(ISLISPTypes.class)
     abstract static class Add2Numbers extends Node {
 
-        final static BigInteger MAX_INT = BigInteger.valueOf(Integer.MAX_VALUE);
-        final static BigInteger MIN_INT = BigInteger.valueOf(Integer.MIN_VALUE);
+        static final BigInteger MAX_INT = BigInteger.valueOf(Integer.MAX_VALUE);
+        static final BigInteger MIN_INT = BigInteger.valueOf(Integer.MIN_VALUE);
 
         @Child
         ISLISPErrorSignalerNode errorSignalerNode;

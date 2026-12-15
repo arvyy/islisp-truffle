@@ -3,7 +3,6 @@ package com.github.arvyy.islisp.nodes;
 import com.github.arvyy.islisp.parser.ParserContext;
 import com.github.arvyy.islisp.runtime.DebuggerScope;
 import com.oracle.truffle.api.CompilerDirectives;
-import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.Frame;
 import com.oracle.truffle.api.frame.MaterializedFrame;

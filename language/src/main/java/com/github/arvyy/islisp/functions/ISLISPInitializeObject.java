@@ -8,7 +8,6 @@ import com.github.arvyy.islisp.runtime.Symbol;
 import com.oracle.truffle.api.CompilerAsserts;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Cached;
-import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
@@ -69,8 +68,7 @@ public abstract class ISLISPInitializeObject extends ISLISPBuiltinFunctionRootNo
             for (int j = 0; j < clazz.slots().length; j++) {
                 var slot = clazz.slots()[j];
                 if (slot.initArg() != null
-                    && slot.initArg().identityReference().getId() == initArg.identityReference().getId())
-                {
+                    && slot.initArg().identityReference().getId() == initArg.identityReference().getId()) {
                     slots[i] = slot;
                 }
             }

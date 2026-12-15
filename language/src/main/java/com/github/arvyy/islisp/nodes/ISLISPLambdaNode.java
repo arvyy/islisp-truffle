@@ -14,7 +14,7 @@ public class ISLISPLambdaNode extends ISLISPExpressionNode {
     /**
      * Create lambda node.
      *
-     * @param nnedsClosure whether or not lambda actually closes over and requires materialized frame. 
+     * @param needsClosure whether or not lambda actually closes over and requires materialized frame.
      * @param functionNode root node that acts as entry point to lambda execution.
      */
     public ISLISPLambdaNode(boolean needsClosure, ISLISPRootNode functionNode) {

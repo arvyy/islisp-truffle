@@ -44,6 +44,7 @@ public class ISLISPDefMethodNode extends ISLISPExpressionNode {
      * @param setf is the signature plain or using setf
      * @param argsClassNames parameters' types to use in resolution
      * @param hasRest does method have :rest argument
+     * @param usesNextMethod whether method uses next method
      * @param functionNode method's body implementation node
      * @param sourceSection relevant source section.
      */

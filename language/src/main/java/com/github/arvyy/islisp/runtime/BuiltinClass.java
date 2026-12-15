@@ -13,7 +13,7 @@ import java.util.List;
 public final class BuiltinClass implements LispClass, TruffleObject {
 
     @CompilationFinal(dimensions = 1)
-    private final LispClass parents[];
+    private final LispClass[] parents;
     private final Symbol name;
     private final boolean isAbstract;
 

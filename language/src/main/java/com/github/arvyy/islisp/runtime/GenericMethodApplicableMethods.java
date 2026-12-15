@@ -1,7 +1,6 @@
 package com.github.arvyy.islisp.runtime;
 
 import com.github.arvyy.islisp.runtime.GenericDispatchTree.ApplicableMethod;
-import com.oracle.truffle.api.CallTarget;
 
 /**
  * Specifies active applicable methods for specific invocation of a generic method.

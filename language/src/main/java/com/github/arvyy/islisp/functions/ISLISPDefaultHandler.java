@@ -41,9 +41,15 @@ public class ISLISPDefaultHandler extends ISLISPBuiltinFunctionRootNode {
         var exitFunction = ctx.getRootModule().lookupFunction(ctx.namedSymbol("exit"));
         var reportConditionFunction = ctx.getRootModule().lookupFunction(ctx.namedSymbol("report-condition"));
         var errorOutputFunction = ctx.getRootModule().lookupFunction(ctx.namedSymbol("error-output"));
-        var errorOutput = dispatchNode.executeDispatch(errorOutputFunction, new Object[]{errorOutputFunction.closure()}, true);
+        var errorOutput = dispatchNode.executeDispatch(
+                errorOutputFunction,
+                new Object[]{errorOutputFunction.closure()},
+                true);
         var condition = frame.getArguments()[1];
-        dispatchNode.executeDispatch(reportConditionFunction, new Object[]{reportConditionFunction.closure(), condition, errorOutput}, true);
+        dispatchNode.executeDispatch(
+                reportConditionFunction,
+                new Object[]{reportConditionFunction.closure(), condition, errorOutput},
+                true);
         if (isInteractive) {
             interactiveDebugger.startRepl(condition);
             throw new ISLISPError("Interactive debugger returned normally", this);

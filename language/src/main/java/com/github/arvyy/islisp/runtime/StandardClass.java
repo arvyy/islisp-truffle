@@ -11,8 +11,6 @@ import com.oracle.truffle.api.staticobject.DefaultStaticObjectFactory;
 import com.oracle.truffle.api.staticobject.StaticProperty;
 import com.oracle.truffle.api.staticobject.StaticShape;
 
-import java.util.List;
-
 /**
  * Represents class created through defclass.
  *

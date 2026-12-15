@@ -4,7 +4,6 @@ import com.github.arvyy.islisp.runtime.ArraySlice;
 import com.github.arvyy.islisp.runtime.Closure;
 import com.github.arvyy.islisp.runtime.GenericMethodApplicableMethods;
 import com.github.arvyy.islisp.runtime.LispFunction;
-import com.oracle.truffle.api.CallTarget;
 import com.oracle.truffle.api.CompilerAsserts;
 import com.oracle.truffle.api.dsl.Cached;
 import com.oracle.truffle.api.dsl.ReportPolymorphism;
@@ -71,7 +70,9 @@ public abstract class ISLISPGenericFunctionDispatchNode extends Node {
     }
 
     boolean applicableMethodsEqual(GenericMethodApplicableMethods m1, GenericMethodApplicableMethods m2) {
-        if (m1 == m2) return true;
+        if (m1 == m2) {
+            return true;
+        }
         CompilerAsserts.partialEvaluationConstant(m1);
         return arraySliceEqual(m1.primaryMethods().size(), m1.primaryMethods(), m2.primaryMethods())
             && arraySliceEqual(m1.aroundMethods().size(), m1.aroundMethods(), m2.aroundMethods())

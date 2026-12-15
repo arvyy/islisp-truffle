@@ -2,8 +2,6 @@ package com.github.arvyy.islisp.runtime;
 
 import com.oracle.truffle.api.Assumption;
 import com.oracle.truffle.api.CallTarget;
-import com.oracle.truffle.api.CompilerDirectives;
-import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
 import com.oracle.truffle.api.nodes.Node;
 import com.oracle.truffle.api.utilities.CyclicAssumption;
 
@@ -64,6 +62,7 @@ public class GenericFunctionDescriptor {
      *
      * @param argTypes argument types
      * @param callTarget call target
+     * @param usesNextMethod whether method uses next method
      * @param node node to be used in error reporting
      */
     public void addPrimaryMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
@@ -76,6 +75,7 @@ public class GenericFunctionDescriptor {
      *
      * @param argTypes argument types
      * @param callTarget call target
+     * @param usesNextMethod whether method uses next method
      * @param node node to be used in error reporting
      */
     public void addBeforeMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
@@ -88,6 +88,7 @@ public class GenericFunctionDescriptor {
      *
      * @param argTypes argument types
      * @param callTarget call target
+     * @param usesNextMethod whether method uses next method
      * @param node node to be used in error reporting
      */
     public void addAroundMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {
@@ -100,6 +101,7 @@ public class GenericFunctionDescriptor {
      *
      * @param argTypes argument types
      * @param callTarget call target
+     * @param usesNextMethod whether method uses next method
      * @param node node to be used in error reporting
      */
     public void addAfterMethod(LispClass[] argTypes, CallTarget callTarget, boolean usesNextMethod, Node node) {

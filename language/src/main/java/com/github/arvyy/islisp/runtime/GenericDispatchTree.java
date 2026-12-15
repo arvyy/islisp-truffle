@@ -2,11 +2,9 @@ package com.github.arvyy.islisp.runtime;
 
 import com.github.arvyy.islisp.parser.ParsingException;
 import com.oracle.truffle.api.CallTarget;
-import com.oracle.truffle.api.CompilerAsserts;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.CompilerDirectives.CompilationFinal;
 import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
-import com.oracle.truffle.api.nodes.ExplodeLoop;
 import com.oracle.truffle.api.nodes.Node;
 
 import java.util.Objects;
@@ -20,7 +18,13 @@ import java.util.Objects;
  */
 public class GenericDispatchTree {
 
-    public static record ApplicableMethod(CallTarget callTarget, boolean usesNextMethod) {}
+    /**
+     * Applicable method entry.
+     *
+     * @param callTarget method call target
+     * @param usesNextMethod whether method uses next method
+     */
+    public static record ApplicableMethod(CallTarget callTarget, boolean usesNextMethod) { }
 
     @CompilationFinal
     private int size;
@@ -32,7 +36,7 @@ public class GenericDispatchTree {
     private LispClass clazz;
 
     @CompilationFinal(dimensions = 1)
-    private GenericDispatchTree children[];
+    private GenericDispatchTree[] children;
 
     /**
      * Create generic dispatch tree.
@@ -49,6 +53,7 @@ public class GenericDispatchTree {
      *
      * @param argTypes array of parameter types for the signature
      * @param pCallTarget implementation
+     * @param pUsesNextMethod whether method uses next method
      * @param node relevant node to signal error from
      */
     @TruffleBoundary
@@ -79,17 +84,18 @@ public class GenericDispatchTree {
                 int insertionIndex = findInsertionPoint(newNode.clazz);
                 var newChildren = new GenericDispatchTree[children.length + 1];
                 System.arraycopy(children, 0, newChildren, 0, insertionIndex);
-                System.arraycopy(children, insertionIndex, newChildren, insertionIndex + 1, children.length - insertionIndex);
+                System.arraycopy(children, insertionIndex, newChildren, insertionIndex + 1,
+                        children.length - insertionIndex);
                 newChildren[insertionIndex] = newNode;
                 children = newChildren;
             }
         }
     }
 
-    int findInsertionPoint(LispClass clazz) {
+    int findInsertionPoint(LispClass cls) {
         int index = children.length;
         for (int i = 0; i < children.length; i++) {
-            if (isSubclassOf(clazz, children[i].clazz)) {
+            if (isSubclassOf(cls, children[i].clazz)) {
                 index = i;
                 break;
             }

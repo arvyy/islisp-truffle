@@ -108,6 +108,11 @@ public abstract class ISLISPBuiltinFunctionRootNode extends RootNode {
         return minMask & maxMask;
     }
 
+    /**
+     * Whether call targets for this function should be cloned.
+     *
+     * @return true if call target should be cloned
+     */
     public boolean forceClone() {
         return false;
     }

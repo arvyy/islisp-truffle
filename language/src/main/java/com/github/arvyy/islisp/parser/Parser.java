@@ -883,8 +883,9 @@ public class Parser {
                         bodyStatements[bodyStatements.length - 1].getSourceSection()));
         body.setParserContext(bodyParserContext);
         var ctx = ISLISPContext.get(null);
-        var callNextMethodSlot = (callNextMethodVar == null || !callNextMethodVar.isReferenced())? -1 : callNextMethodVar.slot;
-        var nextMethodPSlot = (nextMethodPVar == null || !nextMethodPVar.isReferenced())? -1 : nextMethodPVar.slot;
+        var callNextMethodSlot = (callNextMethodVar == null
+                || !callNextMethodVar.isReferenced()) ? -1 : callNextMethodVar.slot;
+        var nextMethodPSlot = (nextMethodPVar == null || !nextMethodPVar.isReferenced()) ? -1 : nextMethodPVar.slot;
         var usesNextMethod = callNextMethodSlot != -1 || nextMethodPSlot != -1;
         var userDefinedFunctionNode = new ISLISPUserDefinedFunctionNode(
                 ctx.getLanguage(),

@@ -72,8 +72,8 @@ public abstract class ISLISPSubtract extends ISLISPBuiltinFunctionRootNode {
     @TypeSystemReference(ISLISPTypes.class)
     abstract static class Subtract2Numbers extends Node {
 
-        final static BigInteger MAX_INT = BigInteger.valueOf(Integer.MAX_VALUE);
-        final static BigInteger MIN_INT = BigInteger.valueOf(Integer.MIN_VALUE);
+        static final BigInteger MAX_INT = BigInteger.valueOf(Integer.MAX_VALUE);
+        static final BigInteger MIN_INT = BigInteger.valueOf(Integer.MIN_VALUE);
 
         @Child
         ISLISPErrorSignalerNode errorSignalerNode;

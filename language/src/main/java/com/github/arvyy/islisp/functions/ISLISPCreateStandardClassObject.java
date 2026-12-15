@@ -10,8 +10,6 @@ import com.github.arvyy.islisp.runtime.StandardClassObject;
 import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Cached;
-import com.oracle.truffle.api.dsl.Fallback;
-import com.oracle.truffle.api.dsl.GenerateInline;
 import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.frame.VirtualFrame;
@@ -62,8 +60,17 @@ public class ISLISPCreateStandardClassObject extends ISLISPBuiltinFunctionRootNo
         return new LispFunction(new ISLISPCreateStandardClassObject(lang).getCallTarget());
     }
 
+    /**
+     * Node that creates standard class object instances.
+     */
     public abstract static class StandardClassObjectCreationNode extends Node {
 
+        /**
+         * Create object instance for given class.
+         *
+         * @param clazz standard class
+         * @return created object
+         */
         public abstract StandardClassObject execute(StandardClass clazz);
 
         @Specialization(

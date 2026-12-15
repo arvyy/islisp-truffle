@@ -37,6 +37,7 @@ public abstract class ISLISPFunctionDispatchNode extends Node {
      *
      * @param lispFunction function to be called
      * @param arguments function arguments
+     * @param closureInFirstArg whether closure is already first argument
      * @return function result
      */
     public abstract Object executeDispatch(Object lispFunction, Object[] arguments, boolean closureInFirstArg);
@@ -78,7 +79,8 @@ public abstract class ISLISPFunctionDispatchNode extends Node {
             n.forceInlining();
         }
         boolean shouldClone = false;
-        if (f.callTarget() instanceof RootCallTarget root && root.getRootNode() instanceof ISLISPBuiltinFunctionRootNode r) {
+        if (f.callTarget() instanceof RootCallTarget root
+            && root.getRootNode() instanceof ISLISPBuiltinFunctionRootNode r) {
             if (r.forceClone()) {
                 shouldClone = true;
             }

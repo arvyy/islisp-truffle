@@ -10,16 +10,18 @@ import com.github.arvyy.islisp.runtime.LispFunction;
 import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
 import com.oracle.truffle.api.TruffleLanguage;
 import com.oracle.truffle.api.dsl.Fallback;
-import com.oracle.truffle.api.dsl.NeverDefault;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.dsl.TypeSystemReference;
 import com.oracle.truffle.api.frame.VirtualFrame;
 
+/**
+ * Implements integer division functions `div` and `mod`.
+ */
 @TypeSystemReference(ISLISPTypes.class)
 public abstract class ISLISPDivisionFunctions extends ISLISPBuiltinFunctionRootNode {
 
-    final static BigInteger maxInt = BigInteger.valueOf(Integer.MAX_VALUE);
-    final static BigInteger minInt = BigInteger.valueOf(Integer.MIN_VALUE);
+    static final BigInteger MAX_INT = BigInteger.valueOf(Integer.MAX_VALUE);
+    static final BigInteger MIN_INT = BigInteger.valueOf(Integer.MIN_VALUE);
 
     enum Op {
         mod, div
@@ -27,19 +29,19 @@ public abstract class ISLISPDivisionFunctions extends ISLISPBuiltinFunctionRootN
 
     private final Op op;
 
-	ISLISPDivisionFunctions(Op op, TruffleLanguage<?> language) {
-		super(op.toString(), arg(2), language);
+    ISLISPDivisionFunctions(Op op, TruffleLanguage<?> language) {
+        super(op.toString(), arg(2), language);
         this.op = op;
-	}
+    }
 
     abstract Object executeGeneric(Object arg1, Object arg2);
 
-	@Override
-	protected final Object executeImpl(VirtualFrame frame) {
+    @Override
+    protected final Object executeImpl(VirtualFrame frame) {
         return executeGeneric(frame.getArguments()[1], frame.getArguments()[2]);
-	}
+    }
 
-    @Specialization 
+    @Specialization
     int doInts(int a, int b) {
         if (op == Op.mod) {
             return a % b;
@@ -48,7 +50,7 @@ public abstract class ISLISPDivisionFunctions extends ISLISPBuiltinFunctionRootN
         }
     }
 
-    @Specialization 
+    @Specialization
     @TruffleBoundary
     Object doBigIntegers(LispBigInteger a, LispBigInteger b) {
         BigInteger result;
@@ -57,14 +59,14 @@ public abstract class ISLISPDivisionFunctions extends ISLISPBuiltinFunctionRootN
         } else {
             result = a.data().divide(b.data());
         }
-        if (result.compareTo(maxInt) < 1 && result.compareTo(minInt) > -1) {
+        if (result.compareTo(MAX_INT) < 1 && result.compareTo(MIN_INT) > -1) {
             return result.intValueExact();
         } else {
             return new LispBigInteger(result);
         }
     }
 
-    @Fallback 
+    @Fallback
     Object doFallback(Object a, Object b) {
         var ctx = ISLISPContext.get(this);
         var expectedClass = ctx.getRootModule().lookupClass(ctx.namedSymbol("<integer>"));
@@ -75,10 +77,22 @@ public abstract class ISLISPDivisionFunctions extends ISLISPBuiltinFunctionRootN
         }
     }
 
+    /**
+     * Construct LispFunction for div function.
+     *
+     * @param lang truffle language reference
+     * @return lisp function
+     */
     public static LispFunction makeLispFunctionDiv(TruffleLanguage<?> lang) {
         return ISLISPDivisionFunctionsNodeGen.create(Op.div, lang).makeLispFunction();
     }
 
+    /**
+     * Construct LispFunction for mod function.
+     *
+     * @param lang truffle language reference
+     * @return lisp function
+     */
     public static LispFunction makeLispFunctionMod(TruffleLanguage<?> lang) {
         return ISLISPDivisionFunctionsNodeGen.create(Op.mod, lang).makeLispFunction();
     }
