@@ -10,6 +10,7 @@ Afterwards the version will match truffle version followed by a date, eg. `24.0.
 * Fix arithmetic functions getting stuck in deoptimization loop with big ints.
 * Fix missing `mod`, `div` functions.
 * Fix `for` using shared state across different frames for same ast node.
+* Optimize generic function call when it only has primary methods without use of call-next-method.
 * Optimize lambdas, do not materialize frame if it's not necessary.
 * Optimize calling conventions, specialize for LispFunction (instead of going through InteropLibrary).
 * Redesign module system.
